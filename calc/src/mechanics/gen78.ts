@@ -43,6 +43,7 @@ import {
   OF32,
   pokeRound,
 } from "./util";
+import { Abilities } from "../data/abilities";
 export const strikerdmg: any = 0;
 export const magdmg: any = 0;
 export function calculateSMSSSV(
@@ -466,6 +467,29 @@ export function calculateSMSSSV(
           (defender.types[1]
             ? addedType!.effectiveness[defender.types[1]]
             : 1)!;
+      }
+      break;
+    case "Frozen Dimensional":
+      if (
+        move.named(
+          "Dark Pulse",
+          "Hydro Pump",
+          "Muddy Water",
+          "Night Slash",
+          "Surf",
+          "Water Pulse"
+        )
+      ) {
+        const iceType = gen.types.get(toID("Ice"))!;
+
+        const iceEffectiveness =
+          iceType.effectiveness[defender.types[0]]! *
+          (defender.types[1]
+            ? iceType.effectiveness[defender.types[1]]!
+            : 1);
+
+        typeEffectiveness *= iceEffectiveness;
+        desc.terrain = field.terrain;
       }
       break;
     case "Burning":
@@ -4230,7 +4254,7 @@ function calculateBasePowerSMSS(
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
-      break;
+      break;  
     case "Frozen Dimensional":
       if(move.hasType("Dark")){
         basePower *= 1.5;
@@ -4240,6 +4264,7 @@ function calculateBasePowerSMSS(
       }
       if(move.named("Dark Pulse", "Hydro Pump", "Muddy Water", "Night Slash", "Surf", "Water Pulse")){
         basePower *= 1.2;
+
       }
       if(move.named("Fiery Wrath","Freezing Glare","Lash Out","Outrage","Raging Fury", "Rage", "Roar of Time","Stomping Tantrum","Thrash")){
         basePower *= 1.5;
@@ -4247,14 +4272,24 @@ function calculateBasePowerSMSS(
       if (move.named("Hyperspace Fury", "Hyperspace Hole")){
         basePower *= 1.2;
       }
-      if(defender.hasType("Ice") || defender.hasType("Ghost")){
-        defender.stats.def *=1.2;
-        defender.stats.spd *=1.2;
+      if (attacker.hasAbility("Blaze", "Flame Body", "Flare Boost", "Flash Fire", "Magma Armor", "Solar Power")){
+        attacker.abilityOn = false;
       }
-      else if(defender.hasType("Fire")){
-        defender.stats.def *= .8;
-        defender.stats.spd *= .8;
+      if (defender.hasAbility("Blaze", "Flame Body", "Flare Boost", "Flash Fire", "Magma Armor", "Solar Power")){
+        defender.abilityOn = false;
       }
+      if(defender.hasAbility("Ice Body", "Slush Rush", "Snow Cloak")){
+        defender.abilityOn = true;
+      }
+      if(attacker.hasAbility("Ice Body", "Slush Rush", "Snow Cloak")){
+        attacker.abilityOn = true;
+      }
+      if(move.named("Dragon Rage")){
+        // add in fixed damage
+      }
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
       break;
     default:
       desc.moveBP = basePower;
@@ -4880,6 +4915,17 @@ function calculateDfModsSMSS(
     hitsPhysical = false;
   }
   var dfMods = [];
+  if (field.hasTerrain("Frozen Dimensional")) {
+  if (defender.hasType("Ice", "Ghost")) {
+    dfMods.push(4915); // Approximately 1.2 × 4096
+    desc.terrain = field.terrain;
+  }
+
+  if (defender.hasType("Fire")) {
+    dfMods.push(3277); // Approximately 0.8 × 4096
+    desc.terrain = field.terrain;
+  }
+}
   if (field.hasTerrain("Glitch") && move.named("Explosion", "Self-Destruct")) {
     dfMods.push(2048);
   }
