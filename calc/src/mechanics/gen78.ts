@@ -4231,6 +4231,31 @@ function calculateBasePowerSMSS(
       desc.terrain = field.terrain;
       desc.moveType = move.type;
       break;
+    case "Frozen Dimensional":
+      if(move.hasType("Dark")){
+        basePower *= 1.5;
+      }
+      else if(move.hasType("Ice")){
+        basePower *= 1.2;
+      }
+      if(move.named("Dark Pulse", "Hydro Pump", "Muddy Water", "Night Slash", "Surf", "Water Pulse")){
+        basePower *= 1.2;
+      }
+      if(move.named("Fiery Wrath","Freezing Glare","Lash Out","Outrage","Raging Fury", "Rage", "Roar of Time","Stomping Tantrum","Thrash")){
+        basePower *= 1.5;
+      }
+      if (move.named("Hyperspace Fury", "Hyperspace Hole")){
+        basePower *= 1.2;
+      }
+      if(defender.hasType("Ice") || defender.hasType("Ghost")){
+        defender.stats.def *=1.2;
+        defender.stats.spd *=1.2;
+      }
+      else if(defender.hasType("Fire")){
+        defender.stats.def *= .8;
+        defender.stats.spd *= .8;
+      }
+      break;
     default:
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
