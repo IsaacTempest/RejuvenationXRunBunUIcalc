@@ -315,6 +315,17 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
                             : 1);
             }
             break;
+        case "Frozen Dimensional":
+            if (move.named("Dark Pulse", "Hydro Pump", "Muddy Water", "Night Slash", "Surf", "Water Pulse")) {
+                var iceType = gen.types.get((0, util_1.toID)("Ice"));
+                var iceEffectiveness = iceType.effectiveness[defender.types[0]] *
+                    (defender.types[1]
+                        ? iceType.effectiveness[defender.types[1]]
+                        : 1);
+                typeEffectiveness *= iceEffectiveness;
+                desc.terrain = field.terrain;
+            }
+            break;
         case "Burning":
         case "New World":
         case "Dragon's Den":
@@ -2583,6 +2594,26 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             desc.terrain = field.terrain;
             desc.moveType = move.type;
             break;
+        case "Frozen Dimensional":
+            if (move.hasType("Dark")) {
+                basePower *= 1.5;
+            }
+            else if (move.hasType("Ice")) {
+                basePower *= 1.2;
+            }
+            if (move.named("Dark Pulse", "Hydro Pump", "Muddy Water", "Night Slash", "Surf", "Water Pulse")) {
+                basePower *= 1.2;
+            }
+            if (move.named("Fiery Wrath", "Freezing Glare", "Lash Out", "Outrage", "Raging Fury", "Rage", "Roar of Time", "Stomping Tantrum", "Thrash")) {
+                basePower *= 1.5;
+            }
+            if (move.named("Hyperspace Fury", "Hyperspace Hole")) {
+                basePower *= 1.2;
+            }
+            desc.moveBP = basePower;
+            desc.terrain = field.terrain;
+            desc.moveType = move.type;
+            break;
         default:
             desc.moveBP = basePower;
             desc.terrain = field.terrain;
@@ -3066,6 +3097,16 @@ function calculateDfModsSMSS(gen, attacker, defender, move, field, desc, isCriti
         hitsPhysical = false;
     }
     var dfMods = [];
+    if (field.hasTerrain("Frozen Dimensional")) {
+        if (defender.hasType("Ice", "Ghost")) {
+            dfMods.push(4915);
+            desc.terrain = field.terrain;
+        }
+        if (defender.hasType("Fire")) {
+            dfMods.push(3277);
+            desc.terrain = field.terrain;
+        }
+    }
     if (field.hasTerrain("Glitch") && move.named("Explosion", "Self-Destruct")) {
         dfMods.push(2048);
     }

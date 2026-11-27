@@ -4272,21 +4272,6 @@ function calculateBasePowerSMSS(
       if (move.named("Hyperspace Fury", "Hyperspace Hole")){
         basePower *= 1.2;
       }
-      if (attacker.hasAbility("Blaze", "Flame Body", "Flare Boost", "Flash Fire", "Magma Armor", "Solar Power")){
-        attacker.abilityOn = false;
-      }
-      if (defender.hasAbility("Blaze", "Flame Body", "Flare Boost", "Flash Fire", "Magma Armor", "Solar Power")){
-        defender.abilityOn = false;
-      }
-      if(defender.hasAbility("Ice Body", "Slush Rush", "Snow Cloak")){
-        defender.abilityOn = true;
-      }
-      if(attacker.hasAbility("Ice Body", "Slush Rush", "Snow Cloak")){
-        attacker.abilityOn = true;
-      }
-      if(move.named("Dragon Rage")){
-        // add in fixed damage
-      }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
