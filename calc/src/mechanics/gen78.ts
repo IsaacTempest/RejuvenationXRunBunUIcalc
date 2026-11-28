@@ -2740,47 +2740,29 @@ function calculateBasePowerSMSS(
       basePower = move.bp;
   }
   switch (field.terrain) {
+    // "Ashen Beach":  (UI: Beach)
     case "Ashen Beach":
-      if (move.named("Mud Bomb", "Mud Shot", "Mud-Slap", "Sand Tomb")) {
+      if (move.named(
+        "Mud Barrage", "Mud Bomb", "Mud Shot", "Mud-Slap", "Sand Tomb"
+      )) {
         basePower *= 2;
       } else if (
+        move.named("HP", "Hidden Power") ||
+        move.name.startsWith("HP ") ||
+        move.name.startsWith("Hidden Power ") ||
         move.named(
-          "HP",
-          "HP Bug",
-          "HP Dark",
-          "HP Dragon",
-          "HP Electric",
-          "HP Fighting",
-          "HP Fairy",
-          "HP Fire",
-          "HP Flying",
-          "HP Ghost",
-          "HP Grass",
-          "HP Ground",
-          "HP Ice",
-          "HP Poison",
-          "HP Psychic",
-          "HP Rock",
-          "HP Steel",
-          "HP Water",
-          "Land's Wrath",
-          "Muddy Water",
-          "Strength",
-          "Surf",
-          "Thousand Waves",
-          "Clangorous Soulblaze"
+          "Strength", "Brine", "Clangorous Soulblaze", "Crabhammer",
+          "Land's Wrath", "Muddy Water", "Razor Shell",
+          "Sandsear Storm", "Scorching Sands", "Shell Side Arm",
+          "Shell Trap", "Smelling Salts", "Surf", "Thousand Waves",
+          "Wave Crash"
         )
       ) {
         basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Aura Sphere",
-          "Focus Blast",
-          "Stored Power",
-          "Zen Headbutt"
-        )
-      ) {
+      } else if (move.named(
+        "Aura Sphere", "Focus Blast", "Focus Punch",
+        "Stored Power", "Zen Headbutt", "Splintered Stormshards"
+      )) {
         basePower *= 1.3;
       }
       if (move.named("Psychic")) {
@@ -2790,25 +2772,22 @@ function calculateBasePowerSMSS(
       desc.terrain = field.terrain;
       desc.moveType = move.type;
       break;
+   // "Big Top":  (UI: Big Top)
     case "Big Top":
-      if (
-        move.flags.sound ||
-        move.named(
-          "Fiery Dance",
-          "Fire Lash",
-          "First Impresion",
-          "Fly",
-          "Petal Dance",
-          "Power Whip",
-          "Revelation Dance",
-          "VineW hip"
-        )
-      ) {
+      // "Big Top":  (UI: Big Top)
+      if (move.named("Acrobatics", "Nature Power")) {
+        basePower = 110;
+      }
+      if (move.flags.sound) {
         basePower *= 1.5;
-      } else if (move.named("Acrobatics", "Nature Power")) {
-        basePower = 110 * 1.5;
-      } else if (move.named("Pay Day")) {
-        basePower *= 2;
+      }
+      if (move.named(
+        "Acrobatics", "Nature Power", "Aqua Step", "Drum Beating",
+        "Fiery Dance", "Fire Lash", "First Impression",
+        "Flower Trick", "Fly", "Petal Dance", "Power Whip",
+        "Revelation Dance", "Vine Whip", "Make It Rain", "Pay Day"
+      )) {
+        basePower *= 1.5;
       }
       if (move.named("Splintered Stormshards")) {
         basePower *= 1.3;
@@ -2817,12 +2796,14 @@ function calculateBasePowerSMSS(
       desc.terrain = field.terrain;
       desc.moveType = move.type;
       break;
+    //"Burning":  (UI: Volcanic)
     case "Burning":
-      if (move.named("Smack Down", "Thousand Arrows")) {
-        basePower *= 2;
-      } else if (move.named("Clear Smog", "Smog")) {
+      if (move.named("Clear Smog", "Smog")) {
+        basePower *= 2;} 
+      else if (move.named("Rock Slide", "Smack Down", "Thousand Arrows", "Infernal Parade" )) {
         basePower *= 1.5;
-      } else if (
+        }
+      else if (
         move.named(
           "Blizzard",
           "Subzero Slammer",
@@ -2833,7 +2814,7 @@ function calculateBasePowerSMSS(
           "Razor Wind",
           "Sand Tomb",
           "Sludge Wave",
-          "Sparkling Area",
+          "Sparkling Aria",
           "Surf",
           "Twister",
           "Water Pledge",
@@ -2863,7 +2844,7 @@ function calculateBasePowerSMSS(
     case "Cave":
       if (move.named("Sky Drop")) {
         basePower *= 0;
-      } else if (move.named("Rock Tomb", "Nature Power")) {
+      } else if (move.named("Rock Tomb", "Nature Power", "Hyper Drill", "Drill Run", "Drum Beating")) {
         basePower *= 1.5;
       } else if (
         move.named("Splintered Stormshards", "Diamond Storm", "Power Gem")
@@ -3405,6 +3386,7 @@ function calculateBasePowerSMSS(
       desc.terrain = field.terrain;
       desc.moveType = move.type;
       break;
+    // UI : blessed / Internal : holy
     case "Holy":
       if (
         move.named(
@@ -3422,33 +3404,17 @@ function calculateBasePowerSMSS(
         basePower *= 1.5;
       } else if (
         move.named(
-          "Splintered Stormshards",
-          "Light That Burns the Sky",
-          "Aeroblast",
-          "Crush Grip",
-          "Diamond Storm",
-          "Doom Desire",
-          "Dragon Ascent",
-          "Fleur Cannon",
-          "Hyperspace Hole",
-          "Land's Wrath",
-          "Luster Purge",
-          "Mist Ball",
-          "Moongeist Beam",
-          "Origin Pulse",
-          "Precipice Blades",
-          "Prismatic Laser",
-          "Psycho Boost",
-          "Psystrike",
-          "Relic Song",
-          "Roar of Time",
-          "Sacred Sword",
-          "Spacial Rend",
+          "Aeroblast", "Behemoth Bash", "Behemoth Blade",
+          "Crush Grip", "Diamond Storm", "Dragon Ascent",
+          "Doom Desire", "Dynamax Cannon", "Eternabeam",
+          "Fleur Cannon", "Genesis Supernova", "Hyperspace Hole",
+          "Land's Wrath", "Luster Purge", "Menacing Moonraze Maelstrom",
+          "Mist Ball", "Moongeist Beam", "Multipulse", "Origin Pulse",
+          "Precipice Blades", "Prismatic Laser", "Psycho Boost",
+          "Psystrike", "Relic Song", "Roar of Time",
+          "Searing Sunraze Smash", "Secret Sword", "Spacial Rend",
           "Sunsteel Strike",
-          "Genesis Supernova",
-          "Menacing Moonraze Maeltrom",
-          "Searing Sunraze Smash"
-        )
+          "Splintered Stormshards", "Light That Burns the Sky")
       ) {
         basePower *= 1.3;
       }
@@ -4068,59 +4034,57 @@ function calculateBasePowerSMSS(
       desc.terrain = field.terrain;
       desc.moveType = move.type;
       break;
+    // UI: Volcanic Top | Internal: Superheated
     case "Superheated":
-      if (move.named("Scald", "Steam Eruption")) {
+      if (move.hasType("Fire", "Flying", "Rock")) {
         basePower *= 1.5;
-      } else if (
-        move.named(
-          "Eruption",
-          "Explosion",
-          "Self-Destruct",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Nature Power",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive"
-        ) &&
-        !field.hasWeather("Rain", "Heavy Rain")
-      ) {
-        basePower *= 1.3;
-      } else if (
-        move.named(
-          "Muddy Water",
-          "Sparkling Aria",
-          "Surf",
-          "Water Pledge",
-          "Water Spout",
-          "Hydro Vortex",
-          "Oceanic Operetta"
-        )
-      ) {
-        basePower *= 0.625;
       }
       if (
         move.hasType("Water") &&
-        !move.named(
-          "Scald",
-          "Steam Eruption",
-          "Muddy Water",
-          "Sparkling Aria",
-          "Surf",
-          "Water Pledge",
-          "Water Spout",
-          "Hydro Vortex",
-          "Oceanic Operetta"
-        )
+        !move.named("Hydro Steam", "Scald", "Steam Eruption")
       ) {
         basePower *= 0.9;
-      } else if (move.hasType("Fire")) {
-        basePower *= 1.1;
-      } else if (move.hasType("Ice")) {
+      }
+      if (move.hasType("Ice")) {
         basePower *= 0.5;
+      }
+      // One Strong Winds bonus, even when both conditions match.
+      if (
+        field.hasWeather("Strong Winds") &&
+        (
+          (move.hasType("Flying") && move.category === "Special") ||
+          move.flags.wind
+        )
+      ) {
+        basePower *= 1.5;
+      }
+      if (move.named(
+        "Clear Smog", "Gust", "Icy Wind", "Ominous Wind",
+        "Precipice Blades", "Razor Wind", "Silver Wind",
+        "Smog", "Twister", "Thunder",
+        "Hydro Steam", "Infernal Parade", "Scald", "Steam Eruption"
+      )) {
+        basePower *= 1.5;
+      }
+      if (move.named(
+        "Eruption", "Nature Power", "Heat Wave",
+        "Lava Plume", "Magma Drift", "Magma Storm"
+      )) {
+        basePower *= 1.2;
+      }
+
+      if (move.named(
+        "Hydro Pump", "Hydro Vortex", "Muddy Water",
+        "Oceanic Operetta", "Sparkling Aria", "Surf",
+        "Water Pledge", "Water Spout"
+      )) {
+        basePower *= 0.5;
+      }
+      // Immediate field-changing attacks.
+      if (move.named(
+        "Bounce", "Fly", "Blizzard", "Glaciate", "Subzero Slammer"
+      )) {
+        basePower *= 1.3;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
@@ -4276,6 +4240,386 @@ function calculateBasePowerSMSS(
       desc.terrain = field.terrain;
       desc.moveType = move.type;
       break;
+    // UI: Sky Field | Internal: Sky
+    case "Sky":
+      if (move.hasType("Flying")) {
+        basePower *= 1.5;
+      }
+
+      if (move.named(
+        "Dive", "Twister", "Aeroblast", "Bleakwind Storm",
+        "Dragon Ascent", "Dragon Darts", "Esper Wing",
+        "Fairy Wind", "Flying Press", "Grav Apple",
+        "Icy Wind", "Ominous Wind", "Razor Wind",
+        "Silver Wind", "Sky Uppercut", "Steel Wing",
+        "Thunder", "Thunderbolt", "Thunder Shock"
+      )) {
+        basePower *= 1.5;
+      }
+
+      if (move.named(
+        "Sandsear Storm", "Springtide Storm", "Windbolt Storm"
+      )) {
+        basePower *= 1.3;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Dimensional Field | Internal: Dimensional
+    case "Dimensional":
+      if (move.hasType("Dark")) {
+        basePower *= 1.5;
+      } else if (move.hasType("Ghost")) {
+        basePower *= 1.2;
+      } else if (move.hasType("Fairy")) {
+        basePower *= 0.5;
+      }
+
+      if (move.named(
+        "Dynamax Cannon", "Eternabeam",
+        "Hyperspace Fury", "Hyperspace Hole",
+        "Roar of Time", "Shadow Force", "Spacial Rend",
+        "Fiery Wrath", "Freezing Glare", "Lash Out",
+        "Outrage", "Raging Fury", "Stomping Tantrum", "Thrash"
+      )) {
+        basePower *= 1.5;
+      }
+
+      if (move.named("Dark Pulse", "Night Daze")) {
+        basePower *= 1.2;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Infernal Field | Internal: Infernal
+    case "Infernal":
+      if (move.named("Hex")) {
+        basePower = move.bp * 2;
+      }
+
+      if (move.hasType("Dark", "Fire")) {
+        basePower *= 1.5;
+      }
+
+      if (
+        move.hasType("Water") ||
+        (move.hasType("Fairy") && !move.named("Spirit Break"))
+      ) {
+        basePower *= 0.5;
+      }
+
+      if (move.named("Punishment", "Smog", "Dream Eater")) {
+        basePower *= 2;
+      }
+
+      if (move.named(
+        "Blast Burn", "Infernal Parade", "Inferno",
+        "Inferno Overdrive", "Earth Power",
+        "Precipice Blades", "Raging Fury"
+      )) {
+        basePower *= 1.5;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Haunted Field | Internal: Haunted
+    case "Haunted":
+      if (move.named("Infernal Parade")) {
+        basePower = move.bp * 2;
+      }
+
+      if (move.hasType("Ghost")) {
+        basePower *= 1.5;
+      }
+
+      if (move.named(
+        "Fire Spin", "Flame Burst", "Flame Charge", "Inferno",
+        "Astonish", "Bone Club", "Bone Rush", "Bonemerang",
+        "Burning Jealousy", "Bitter Blade", "Torch Song"
+      )) {
+        basePower *= 1.5;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Bewitched Woods | Internal: Bewitched Woods
+    case "Bewitched Woods":
+      if (move.hasType("Fairy", "Grass")) {
+        basePower *= 1.5;
+      } else if (move.hasType("Dark")) {
+        basePower *= 1.3;
+      }
+
+      if (move.named("Hex", "Mystical Fire", "Spirit Break")) {
+        basePower *= 1.5;
+      }
+
+      if (move.named(
+        "Aurora Beam", "Bubble Beam", "Charge Beam",
+        "Flash Cannon", "Hyper Beam", "Ice Beam",
+        "Magical Leaf", "Mirror Beam", "Psybeam", "Signal Beam"
+      )) {
+        basePower *= 1.4;
+      }
+
+      if (move.named("Dark Pulse", "Moonblast", "Night Daze")) {
+        basePower *= 1.2;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Corrupted Cave | Internal: Corrupted Cave
+    case "Corrupted Cave":
+      if (move.hasType("Poison")) {
+        basePower *= 1.5;
+      } else if (move.hasType("Grass", "Rock")) {
+        basePower *= 1.2;
+      }
+
+      if (
+        move.hasType("Fairy") ||
+        (move.hasType("Flying") && !move.flags.contact)
+      ) {
+        basePower *= 0.5;
+      }
+
+      if (move.named("Apple Acid", "Seed Flare")) {
+        basePower *= 1.5;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Colosseum Field | Internal: Colosseum
+    case "Colosseum":
+      if (move.named(
+        "Beat Up", "Fell Stinger", "Pay Day", "Pursuit", "Reversal"
+      )) {
+        basePower *= 2;
+      } else if (move.named(
+        "Bone Rush", "Bone Club", "Bonemerang", "Brutal Swing",
+        "Bullet Punch", "Clanging Scales", "Electroweb",
+        "First Impression", "Leaf Blade", "Meteor Assault",
+        "Meteor Mash", "Night Slash", "Payback", "Punishment",
+        "Psycho Cut", "Sacred Sword", "Secret Sword",
+        "Smack Down", "Smart Strike", "Steamroller",
+        "Submission", "Vine Whip"
+      )) {
+        basePower *= 1.5;
+      } else if (move.named(
+        "Anchor Shot", "Crabhammer", "Dragon Hammer",
+        "Drill Peck", "Drill Run", "Fire Lash", "Ice Hammer",
+        "Icicle Spear", "Power Whip", "Shadow Bone",
+        "Spirit Shackle", "Storm Throw", "Sucker Punch",
+        "Throat Chop", "Wood Hammer"
+      )) {
+        basePower *= 1.2;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Back Alley | Internal: Back Alley
+    case "Back Alley":
+      if (move.hasType("Dark") && move.category === "Physical") {
+        basePower *= 1.5;
+      }
+
+      if (move.hasType("Bug", "Poison", "Steel")) {
+        basePower *= 1.3;
+      } else if (move.hasType("Fairy")) {
+        basePower *= 0.5;
+      }
+
+      if (move.named(
+        "First Impression", "Beat Up", "Pay Day", "Shadow Sneak",
+        "Smog", "Spectral Thief", "Steamroller", "Techno Blast",
+        "Aerial Ace", "Air Cutter", "Air Slash", "Aqua Cutter",
+        "Behemoth Blade", "Ceaseless Edge", "Cross Poison", "Cut",
+        "Fury Cutter", "Hexing Slash", "Leaf Blade", "Night Slash",
+        "Psycho Cut", "Razor Leaf", "Razor Shell", "Sacred Sword",
+        "Slash and Burn", "Solar Blade", "Slash", "Stone Axe",
+        "X-Scissor", "Branch Poke", "Drill Peck", "Drill Run",
+        "False Surrender", "Fell Stinger", "Fury Attack",
+        "Gilded Arrow", "Gilded Helix", "Glacial Lance",
+        "Horn Attack", "Horn Leech", "Megahorn", "Needle Arm",
+        "Peck", "Pin Missile", "Pluck", "Poison Jab",
+        "Poison Sting", "Quicksilver Spear", "Twineedle",
+        "Smart Strike"
+      )) {
+        basePower *= 1.5;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: City | Internal: City
+    case "City":
+      if (move.hasType("Normal") && move.category === "Physical") {
+        basePower *= 1.5;
+      }
+
+      if (move.hasType("Bug", "Poison", "Steel")) {
+        basePower *= 1.3;
+      } else if (move.hasType("Fairy")) {
+        basePower *= 0.7;
+      }
+
+      if (move.named(
+        "First Impression", "Beat Up", "Pay Day",
+        "Smog", "Steamroller", "Techno Blast"
+      )) {
+        basePower *= 1.5;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Deux Finalis | Internal: Deux Finalis
+    case "Deux Finalis":
+      if (move.named("Smelling Salts")) {
+        basePower = move.bp * 2;
+      }
+
+      if (
+        move.hasType("Dark", "Dragon") ||
+        (move.hasType("Normal") && !defender.named("Yveltal-Salt"))
+      ) {
+        basePower *= 1.5;
+      }
+
+      if (move.hasType("Rock") && defender.hasType("Steel", "Water")) {
+        basePower *= 1.5;
+      }
+
+      if (
+        move.hasType("Water") &&
+        defender.curHP() <= defender.maxHP() / 2
+      ) {
+        basePower *= 1.5;
+      }
+
+      if (move.hasType("Fairy") && move.category === "Special") {
+        basePower *= 1.5;
+      }
+
+      if (move.named(
+        "Doom Desire", "Light of Ruin", "Oblivion Wing", "Salt Cure"
+      )) {
+        basePower *= 2;
+      } else if (move.named(
+        "Ancient Power", "Bitter Blade", "Bitter Malice", "Cold Truth",
+        "Diamond Storm", "Dynamax Cannon", "Eternabeam", "Flash Cannon",
+        "Hydro Vortex", "Hyperspace Fury", "Hyperspace Hole",
+        "Judgment", "Luster Purge", "Phantom Force", "Roar of Time",
+        "Shadow Ball", "Shadow Claw", "Shadow Force", "Shadow Sneak",
+        "Spacial Rend", "Tera Starstorm"
+      )) {
+        basePower *= 1.5;
+      } else if (move.named(
+        "Brine", "Dark Pulse", "Night Daze", "Radiant Claw"
+      )) {
+        basePower *= 1.2;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    // UI: Concert Venue | Internal: Concert Venue
+    case "Concert Venue": {
+      // Temporary manual setting:
+      // 0 = No Hype, 1 = Low Hype, 2 = Hyped, 3 = Super Hyped
+      const concertHype: number = 1;
+
+      if (move.flags.sound) {
+        basePower *= 1.5;
+      }
+
+      if (move.named(
+        "Acid", "Acid Spray", "Circle Throw", "Dragon Tail",
+        "Drum Beating", "Fake Out", "First Impression", "Rollout"
+      )) {
+        basePower *= 1.5;
+      }
+
+      if (
+        concertHype <= 1 &&
+        move.named(
+          "Rage", "Thrash", "Frustration", "Outrage", "Stomping Tantrum"
+        )
+      ) {
+        basePower *= 1.5;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    }
+    // UI: Deep Earth | Internal: Deep Earth
+    case "Deep Earth": {
+      if (move.named("Crush Grip")) {
+        basePower = 120;
+      } else if (move.named("Gyro Ball")) {
+        basePower = 150;
+      } else if (move.named("Hard Press")) {
+        basePower = 100;
+      }
+
+      if (move.hasType("Ground") && !defender.hasType("Ground")) {
+        basePower *= 1.5;
+      }
+
+      if (move.hasType("Rock", "Psychic")) {
+        basePower *= 1.3;
+      }
+
+      const deepEarthPriority =
+        move.named("Core Enforcer") ? -1 : move.priority;
+
+      if (deepEarthPriority < 0) {
+        basePower *= 1.3;
+      } else if (deepEarthPriority > 0) {
+        basePower *= 0.7;
+      }
+
+      if (move.named(
+        "Core Enforcer", "Crush Grip", "Land's Wrath",
+        "Precipice Blades", "Tectonic Rage", "Magnet Bomb", "Smack Down"
+      )) {
+        basePower *= 2;
+      } else if (move.named(
+        "Ancient Power", "Body Press", "Body Slam", "Dragon Rush",
+        "Fling", "Grav Apple", "Heat Crash", "Heavy Slam",
+        "Icicle Crash", "Steamroller", "Stomp", "Circle Throw",
+        "Storm Throw", "Submission", "Vital Throw", "Crabhammer",
+        "Hammer Arm", "Ice Hammer", "Low Kick", "Grass Knot",
+        "Spacial Rend", "Thousand Arrows", "Thousand Waves"
+      )) {
+        basePower *= 1.5;
+      }
+
+      desc.moveBP = basePower;
+      desc.terrain = field.terrain;
+      desc.moveType = move.type;
+      break;
+    }
+
     default:
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
