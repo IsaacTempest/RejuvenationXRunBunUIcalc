@@ -63,6 +63,11 @@ export function calculateSMSSSV(
     if (move.named("Wild Charge")) move.recoil = undefined;
     if (move.named("Parabolic Charge")) move.drain = [3, 4];
   }
+  if (field.hasTerrain("Grassy")) {
+    if (move.named("Absorb", "Mega Drain", "Giga Drain", "Horn Leech")) move.drain = [3, 4];
+  }
+  if ((field.hasTerrain("Grassy") || field.overlay === "Grassy") &&
+      isGrounded(attacker, field) && move.named("Grassy Glide")) move.priority = 1;
   checkAirLock(attacker, field);
   checkAirLock(defender, field);
   checkForecast(attacker, field.weather);
@@ -3358,7 +3363,7 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Grassy":
-      if (move.named("Fairy Wind", "Silver Wind")) {
+      if (move.named("Fairy Wind", "Gust", "Icy Wind", "Ominous Wind", "Razor Wind", "Silver Wind", "Twister", "Grass Knot")) {
         basePower *= 1.5;
       } else if (
         move.named("Bulldoze", "Earthquake", "Magnitude", "Muddy Water", "Surf")
@@ -3371,29 +3376,7 @@ function calculateBasePowerSMSS(
       if (isGrounded(defender, field) && move.hasType("Fire")) {
         basePower *= 1.5;
       }
-      if (
-        move.named("Sludge Wave", "Acid Downpour") ||
-        (move.named(
-          "Gust",
-          "Hurricane",
-          "Razor Wind",
-          "Twister",
-          "Supersonic Skystrike",
-          "Splintered Stormshards",
-          "Eruption",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive"
-        ) &&
-          !field.hasWeather("Rain", "Heavy Rain"))
-      ) {
-        basePower *= 1.3;
-      }
+      if (move.named("Sludge Wave", "Acid Downpour")) basePower *= 1.3;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4669,6 +4652,11 @@ function calculateBPModsSMSS(
   turnOrder: string
 ): number[] {
   var bpMods = [];
+  if (field.overlay === "Grassy" && !field.hasTerrain("Grassy")) {
+    if (isGrounded(attacker, field) && move.hasType("Grass")) bpMods.push(5325);
+    if (move.named("Bulldoze", "Earthquake", "Magnitude")) bpMods.push(2048);
+  }
+
   if (field.overlay === "Electric" && !field.hasTerrain("Electric") &&
       !(field.terrain || "").startsWith("Short-Circuit") &&
       isGrounded(attacker, field) && move.hasType("Electric")) bpMods.push(5325);
@@ -5041,7 +5029,7 @@ function calculateAtModsSMSS(
       field.hasTerrain("Forest") &&
       move.hasType("Bug")) ||
     (attacker.hasAbility("Overgrow") &&
-      field.hasTerrain("Forest") &&
+      field.hasTerrain("Forest", "Grassy") &&
       move.hasType("Grass")) ||
     (attacker.hasAbility("Swarm") &&
       move.hasType("Bug") &&

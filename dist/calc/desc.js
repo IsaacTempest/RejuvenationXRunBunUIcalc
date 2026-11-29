@@ -17,6 +17,7 @@ var __read = (this && this.__read) || function (o, n) {
 };
 exports.__esModule = true;
 
+var field_1 = require("./field");
 var result_1 = require("./result");
 var util_1 = require("./util");
 var util_2 = require("./mechanics/util");
@@ -37,21 +38,23 @@ function display(gen, attacker, defender, move, field, damage, rawDesc, notation
     return koChanceText ? "".concat(desc, ": ").concat(damageText, " -- ").concat(koChanceText) : "".concat(desc, ": ").concat(damageText);
 }
 exports.display = display;
-function displayMove(gen, attacker, defender, move, damage, notation) {
+function displayMove(gen, attacker, defender, move, damage, notation, field) {
     if (notation === void 0) { notation = '%'; }
+    if (field === void 0) { field = new field_1.Field(); }
     var _a = __read((0, result_1.damageRange)(damage), 2), minDamage = _a[0], maxDamage = _a[1];
     var min = (typeof minDamage === 'number' ? minDamage : minDamage[0] + minDamage[1]) * move.hits;
     var max = (typeof maxDamage === 'number' ? maxDamage : maxDamage[0] + maxDamage[1]) * move.hits;
     var minDisplay = toDisplay(notation, min, defender.maxHP());
     var maxDisplay = toDisplay(notation, max, defender.maxHP());
-    var recoveryText = getRecovery(gen, attacker, defender, move, damage, notation).text;
+    var recoveryText = getRecovery(gen, attacker, defender, move, damage, notation, field).text;
     var recoilText = getRecoil(gen, attacker, defender, move, damage, notation).text;
     return "".concat(minDisplay, " - ").concat(maxDisplay).concat(notation).concat(recoveryText &&
         " (".concat(recoveryText, ")")).concat(recoilText && " (".concat(recoilText, ")"));
 }
 exports.displayMove = displayMove;
-function getRecovery(gen, attacker, defender, move, damage, notation) {
+function getRecovery(gen, attacker, defender, move, damage, notation, field) {
     if (notation === void 0) { notation = '%'; }
+    if (field === void 0) { field = new field_1.Field(); }
     var _a = __read((0, result_1.damageRange)(damage), 2), minDamage = _a[0], maxDamage = _a[1];
     var minD = typeof minDamage === 'number' ? [minDamage] : minDamage;
     var maxD = typeof maxDamage === 'number' ? [maxDamage] : maxDamage;
@@ -70,10 +73,11 @@ function getRecovery(gen, attacker, defender, move, damage, notation) {
     }
     if (move.drain) {
         var percentHealed = move.drain[0] / move.drain[1];
-        var max = Math.round(defender.maxHP() * percentHealed);
+        var root = attacker.hasItem('Big Root') ? (field.hasTerrain('Grassy') ? 1.6 : 1.3) : 1;
+        var max = Math.round(defender.maxHP() * percentHealed) * root;
         for (var i = 0; i < minD.length; i++) {
-            recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed), max);
-            recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed), max);
+            recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed) * root, max);
+            recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed) * root, max);
         }
     }
     if (recovery[1] === 0)
@@ -420,7 +424,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     var damage = 0;
     var texts = [];
     if ((field.hasTerrain('Swamp') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Flower Garden 1', 'Flower Garden 2', 'Flower Garden 3', 'Flower Garden 4', 'Flower Garden 5') && defender.hasItem('Synthetic Seed'))) {
-        damage += Math.floor(defender.maxHP() / 16);
+        damage += Math.floor(defender.maxHP() / (field.hasTerrain('Grassy') ? 8 : 16));
         texts.push(damage + ' ' + defender.item + ' recovery in ' + field.terrain);
     }
     else if (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) {
@@ -596,11 +600,15 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
             texts.push(damage + ' boosted Leech Seed recovery in Waterland');
         }
         else {
-            damage += Math.floor(attacker.maxHP() / (gen.num >= 2 ? 8 : 16));
+            damage += Math.floor(Math.floor(attacker.maxHP() / (gen.num >= 2 ? 8 : 16)) * (field.hasTerrain('Grassy') ? 1.3 : 1));
             texts.push(damage + ' Leech Seed recovery');
         }
     }
-    if (field.hasTerrain('Grassy')) {
+    if (field.hasTerrain('Grassy') && defender.hasAbility('Sap Sipper')) {
+        damage += Math.floor(defender.maxHP() / 16);
+        texts.push('Sap Sipper recovery');
+    }
+    if (field.hasTerrain('Grassy') || field.overlay === 'Grassy') {
         if ((0, util_2.isGrounded)(defender, field)) {
             damage += Math.floor(defender.maxHP() / 16);
             texts.push('Grassy Terrain recovery');

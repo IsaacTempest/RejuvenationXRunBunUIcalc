@@ -84,7 +84,8 @@ export function displayMove(
   defender: Pokemon,
   move: Move,
   damage: Damage,
-  notation = '%'
+  notation = '%',
+  field = new Field()
 ) {
   const [minDamage, maxDamage] = damageRange(damage);
   const min = (typeof minDamage === 'number' ? minDamage : minDamage[0] + minDamage[1]) * move.hits;
@@ -93,7 +94,7 @@ export function displayMove(
   const minDisplay = toDisplay(notation, min, defender.maxHP());
   const maxDisplay = toDisplay(notation, max, defender.maxHP());
 
-  const recoveryText = getRecovery(gen, attacker, defender, move, damage, notation).text;
+  const recoveryText = getRecovery(gen, attacker, defender, move, damage, notation, field).text;
   const recoilText = getRecoil(gen, attacker, defender, move, damage, notation).text;
 
   return `${minDisplay} - ${maxDisplay}${notation}${recoveryText &&
@@ -106,7 +107,8 @@ export function getRecovery(
   defender: Pokemon,
   move: Move,
   damage: Damage,
-  notation = '%'
+  notation = '%',
+  field = new Field()
 ) {
   const [minDamage, maxDamage] = damageRange(damage);
   const minD = typeof minDamage === 'number' ? [minDamage] : minDamage;
@@ -131,10 +133,11 @@ export function getRecovery(
 
   if (move.drain) {
     const percentHealed = move.drain[0] / move.drain[1];
-    const max = Math.round(defender.maxHP() * percentHealed);
+    const root = attacker.hasItem('Big Root') ? (field.hasTerrain('Grassy') ? 1.6 : 1.3) : 1;
+    const max = Math.round(defender.maxHP() * percentHealed) * root;
     for (let i = 0; i < minD.length; i++) {
-      recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed), max);
-      recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed), max);
+      recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed) * root, max);
+      recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed) * root, max);
     }
   }
 
@@ -565,7 +568,7 @@ function getEndOfTurn(
   let damage = 0;
   const texts = [];
   if ((field.hasTerrain('Swamp') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Flower Garden 1', 'Flower Garden 2', 'Flower Garden 3', 'Flower Garden 4', 'Flower Garden 5') && defender.hasItem('Synthetic Seed'))) {
-    damage += Math.floor(defender.maxHP() / 16);
+    damage += Math.floor(defender.maxHP() / (field.hasTerrain('Grassy') ? 8 : 16));
     texts.push(damage + ' ' + defender.item + ' recovery in ' + field.terrain);
   }
   else if (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) {
@@ -740,12 +743,16 @@ function getEndOfTurn(
           texts.push(damage + ' boosted Leech Seed recovery in Waterland');
       }
       else {
-          damage += Math.floor(attacker.maxHP() / (gen.num >= 2 ? 8 : 16));
+          damage += Math.floor(Math.floor(attacker.maxHP() / (gen.num >= 2 ? 8 : 16)) * (field.hasTerrain('Grassy') ? 1.3 : 1));
           texts.push(damage + ' Leech Seed recovery');
       }
   }
 
-  if (field.hasTerrain('Grassy')) {
+  if (field.hasTerrain('Grassy') && defender.hasAbility('Sap Sipper')) {
+    damage += Math.floor(defender.maxHP() / 16);
+    texts.push('Sap Sipper recovery');
+  }
+  if (field.hasTerrain('Grassy') || field.overlay === 'Grassy') {
     if (isGrounded(defender, field)) {
       damage += Math.floor(defender.maxHP() / 16);
       texts.push('Grassy Terrain recovery');
