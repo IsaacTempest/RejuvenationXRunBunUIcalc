@@ -139,19 +139,11 @@ function getFinalSpeed(gen, pokemon, field, side) {
         (pokemon.hasAbility('Chlorophyll') && (weather.includes('Sun') || field.hasTerrain('Flower Garden 4', 'Flower Garden 5'))) ||
         (pokemon.hasAbility('Sand Rush') && (weather === 'Sand' || field.hasTerrain('Desert', 'Ashen Beach'))) ||
         (pokemon.hasAbility('Swift Swim') && (weather.includes('Rain') || field.hasTerrain('Water', 'Underwater', 'Murkwater'))) ||
-        (pokemon.hasAbility('Slush Rush') && (weather === 'Hail' || field.hasTerrain('Icy', 'Snowy Mt'))) ||
-        (pokemon.hasAbility('Surge Surfer') && field.hasTerrain('Electric', 'Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2', 'Murkwater', 'Water', 'Underwater'))) {
+        (pokemon.hasAbility('Slush Rush') && (['Hail', 'Snow'].includes(weather) || field.hasTerrain('Icy', 'Snowy Mt'))) ||
+        (pokemon.hasAbility('Surge Surfer') && (field.overlay === 'Electric' || field.hasTerrain('Electric', 'Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2', 'Murkwater', 'Water', 'Underwater')))) {
         speedMods.push(8192);
     }
-    if ((pokemon.hasAbility('Unburden') && pokemon.abilityOn) ||
-        (pokemon.hasAbility('Chlorophyll') && weather.includes('Sun')) ||
-        (pokemon.hasAbility('Sand Rush') && weather === 'Sand') ||
-        (pokemon.hasAbility('Swift Swim') && weather.includes('Rain')) ||
-        (pokemon.hasAbility('Slush Rush') && ['Hail', 'Snow'].includes(weather)) ||
-        (pokemon.hasAbility('Surge Surfer') && terrain === 'Electric')) {
-        speedMods.push(8192);
-    }
-    else if (pokemon.hasAbility('Quick Feet') && pokemon.status) {
+    else if (pokemon.hasAbility('Quick Feet') && (pokemon.status || field.hasTerrain('Electric'))) {
         speedMods.push(6144);
     }
     else if (pokemon.hasAbility('Slow Start') && pokemon.abilityOn) {
@@ -161,7 +153,7 @@ function getFinalSpeed(gen, pokemon, field, side) {
         ((pokemon.hasAbility('Protosynthesis') &&
             (weather.includes('Sun') || pokemon.hasItem('Booster Energy'))) ||
             (pokemon.hasAbility('Quark Drive') &&
-                (terrain === 'Electric' || pokemon.hasItem('Booster Energy'))))) {
+                (terrain === 'Electric' || field.overlay === 'Electric' || pokemon.hasItem('Booster Energy'))))) {
         speedMods.push(6144);
     }
     if (field.hasTerrain('Water', 'Murkwater') && isGrounded(pokemon, field) && !(pokemon.hasAbility('Surge Surfer', 'Swift Swim') || pokemon.hasType('Water')) || (field.hasTerrain('New World') && isGrounded(pokemon, field))) {
@@ -170,6 +162,8 @@ function getFinalSpeed(gen, pokemon, field, side) {
     if (field.hasTerrain('Underwater') && !(pokemon.hasAbility('Swift Swim') || pokemon.hasType('Water'))) {
         speedMods.push(2048);
     }
+    if (field.hasTerrain('Electric') && pokemon.hasAbility('Steadfast'))
+        speedMods.push(6144);
     if (pokemon.hasItem('Choice Scarf')) {
         speedMods.push(6144);
     }

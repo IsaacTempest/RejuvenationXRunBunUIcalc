@@ -4,6 +4,7 @@ export declare class Field implements State.Field {
     gameType: GameType;
     weather?: Weather;
     terrain?: Terrain;
+    overlay?: 'Electric';
     isMagicRoom: boolean;
     isWonderRoom: boolean;
     isGravity: boolean;

@@ -9,6 +9,19 @@ exports.strikerdmg = 0;
 exports.magdmg = 0;
 function calculateSMSSSV(gen, attacker, defender, move, field) {
     var _d;
+    if (field.hasTerrain("Underwater"))
+        field.overlay = undefined;
+    if (field.hasTerrain("Electric")) {
+        if (move.named("Focus Punch"))
+            return new result_1.Result(gen, attacker, defender, move, field, 0, {
+                attackerName: attacker.name, defenderName: defender.name, moveName: move.name,
+                terrain: field.terrain
+            });
+        if (move.named("Wild Charge"))
+            move.recoil = undefined;
+        if (move.named("Parabolic Charge"))
+            move.drain = [3, 4];
+    }
     (0, util_2.checkAirLock)(attacker, field);
     (0, util_2.checkAirLock)(defender, field);
     (0, util_2.checkForecast)(attacker, field.weather);
@@ -494,9 +507,6 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
                         (defender.types[1]
                             ? addedType.effectiveness[defender.types[1]]
                             : 1);
-                if (defender.hasAbility("Volt Absorb", "Lightning Rod", "Motor Drive")) {
-                    typeEffectiveness *= 0;
-                }
             }
             break;
         case "Fairy Tale":
@@ -728,6 +738,12 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             typeEffectiveness /= 2;
             desc.weather = field.weather;
         }
+    }
+    if (field.hasTerrain("Electric") && attacker.hasAbility("Teravolt") && move.hasType("Electric")) {
+        var chart_1 = gen.types.get((0, util_1.toID)(move.type)).effectiveness;
+        typeEffectiveness = defender.types.reduce(function (value, type) {
+            return value * (type === "Ground" ? 1 : chart_1[type]);
+        }, 1);
     }
     if (typeEffectiveness === 0) {
         return result;
@@ -1763,7 +1779,7 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
         case "Rising Voltage":
             basePower =
                 move.bp *
-                    ((0, util_2.isGrounded)(defender, field) && field.hasTerrain("Electric") ? 2 : 1);
+                    ((0, util_2.isGrounded)(defender, field) && (field.hasTerrain("Electric") || field.overlay === "Electric") ? 2 : 1);
             desc.moveBP = basePower;
             break;
         case "Fling":
@@ -2029,10 +2045,10 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             else if (move.named("Magnet Bomb")) {
                 basePower *= 2;
             }
-            else if (move.named("Explosion", "Hurricane", "Muddy Water", "Self-Destruct", "Smack Down", "Surf", "Thousand Arrows")) {
+            else if (move.named("Explosion", "Hurricane", "Muddy Water", "Self-Destruct", "Smack Down", "Surf", "Thousand Arrows", "Hydro Vortex", "Wildbolt Storm", "Psyblade")) {
                 basePower *= 1.5;
             }
-            else if (move.named("Tectonic Rage", "Splintered Stormshards")) {
+            else if (move.named("Tectonic Rage")) {
                 basePower *= 1.3;
             }
             if ((0, util_2.isGrounded)(attacker, field) && move.hasType("Electric")) {
@@ -2874,6 +2890,10 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
 }
 function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePower, hasAteAbilityTypeChange, turnOrder) {
     var bpMods = [];
+    if (field.overlay === "Electric" && !field.hasTerrain("Electric") &&
+        !(field.terrain || "").startsWith("Short-Circuit") &&
+        (0, util_2.isGrounded)(attacker, field) && move.hasType("Electric"))
+        bpMods.push(5325);
     var resistedKnockOffDamage = !defender.item ||
         (defender.named("Giratina-Origin") && defender.hasItem("Griseous Orb")) ||
         (defender.name.includes("Arceus") && defender.item.includes("Plate")) ||
@@ -2985,7 +3005,7 @@ function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePow
         desc.attackerAbility = attacker.ability;
     }
     if (field.attackerSide.isBattery && move.category === "Special") {
-        bpMods.push(5325);
+        bpMods.push(field.hasTerrain("Electric") ? 6144 : 5325);
         desc.isBattery = true;
     }
     if (field.attackerSide.isPowerSpot) {
@@ -3197,7 +3217,7 @@ function calculateAtModsSMSS(gen, attacker, defender, move, field, desc) {
             field.hasTerrain("Water", "Underwater") &&
             move.hasType("Water")) ||
         (move.category === "Special" &&
-            attacker.abilityOn &&
+            (attacker.abilityOn || field.hasTerrain("Electric")) &&
             attacker.hasAbility("Plus", "Minus")) ||
         (field.hasTerrain("Short-Circuit 0.5", "Short-Circuit 0.8", "Short-Circuit 1.2", "Short-Circuit 1.5", "Short-Circuit 2") &&
             attacker.hasAbility("Plus", "Minus"))) {
@@ -3229,6 +3249,21 @@ function calculateAtModsSMSS(gen, attacker, defender, move, field, desc) {
         atMods.push(6144);
         desc.attackerAbility = "Flash Fire";
     }
+    if (attacker.hasAbility("Transistor") && move.hasType("Electric")) {
+        atMods.push(field.hasTerrain("Electric") ? 6554 : 5325);
+        desc.attackerAbility = attacker.ability;
+    }
+    if (attacker.hasAbility("Hadron Engine") && move.category === "Special" &&
+        (field.hasTerrain("Electric") || field.overlay === "Electric")) {
+        atMods.push(5461);
+        desc.attackerAbility = attacker.ability;
+    }
+    if (attacker.hasAbility("Quark Drive") &&
+        (field.hasTerrain("Electric") || field.overlay === "Electric" || attacker.hasItem("Booster Energy")) &&
+        (0, util_2.getMostProficientStat)(attacker, gen) === (move.category === "Physical" ? "atk" : "spa")) {
+        atMods.push(5325);
+        desc.attackerAbility = attacker.ability;
+    }
     if (attacker.hasItem("Eviolite") && field.hasTerrain("Glitch")) {
         atMods.push(6144);
     }
@@ -3239,7 +3274,6 @@ function calculateAtModsSMSS(gen, attacker, defender, move, field, desc) {
         desc.attackerItem = attacker.item;
     }
     else if ((attacker.hasAbility("Dragon's Maw") && move.hasType("Dragon")) ||
-        (attacker.hasAbility("Transistor") && move.hasType("Electric")) ||
         (attacker.hasAbility("Rocky Payload") && move.hasType("Rock")) ||
         (attacker.hasAbility("Sharpness") && move.flags.slicing)) {
         atMods.push(6144);
@@ -3343,6 +3377,12 @@ function calculateDfModsSMSS(gen, attacker, defender, move, field, desc, isCriti
         hitsPhysical = false;
     }
     var dfMods = [];
+    if (defender.hasAbility("Quark Drive") &&
+        (field.hasTerrain("Electric") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
+        (0, util_2.getMostProficientStat)(defender, gen) === (hitsPhysical ? "def" : "spd")) {
+        dfMods.push(5325);
+        desc.defenderAbility = defender.ability;
+    }
     if (field.hasTerrain("Frozen Dimensional")) {
         if (defender.hasType("Ice", "Ghost")) {
             dfMods.push(4915);

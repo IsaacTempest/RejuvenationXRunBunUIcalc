@@ -385,7 +385,13 @@ function getHazards(gen, defender, defenderSide, field) {
         damage += Math.floor((effectiveness_1 * defender.maxHP()) / 8);
         texts.push('Steelsurge');
     }
-    if ((!defender.hasType('Flying') && !defender.hasAbility('Magic Guard', 'Levitate') && !defender.hasItem('Air Balloon')) ||
+    if (field.hasTerrain('Electric') && defenderSide.spikes && !defender.hasAbility('Magic Guard')) {
+        var chart_1 = gen.types.get((0, util_1.toID)('Electric')).effectiveness;
+        var effectiveness_2 = defender.types.reduce(function (value, type) { return value * chart_1[type]; }, 1);
+        damage += Math.floor(defender.maxHP() * effectiveness_2 / [0, 8, 6, 4][defenderSide.spikes]);
+        texts.push('electrified Spikes');
+    }
+    else if ((!defender.hasType('Flying') && !defender.hasAbility('Magic Guard', 'Levitate') && !defender.hasItem('Air Balloon')) ||
         (!defender.hasType('Flying') && !defender.hasAbility('Magic Guard', 'Levitate') && defender.hasItem('Elemental Seed') && field.hasTerrain('Icy'))) {
         if ((defenderSide.spikes === 1) || (defenderSide.spikes === 0 && field.hasTerrain('Icy') && defender.hasItem('Elemental Seed'))) {
             damage += Math.floor(defender.maxHP() / 8);
@@ -504,6 +510,10 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     else if (field.hasTerrain('Murkwater') && defender.hasAbility('Dry Skin', 'Water Absorb') && (0, util_2.isGrounded)(defender, field)) {
         damage += Math.floor(defender.maxHP() / 8);
         texts.push(damage + 'hp recovery to pokemon with' + defender.ability + ' in ' + field.terrain);
+    }
+    if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
+        damage += Math.floor(defender.maxHP() / 16);
+        texts.push('Volt Absorb recovery');
     }
     if (field.hasWeather('Sun', 'Harsh Sunshine')) {
         if (defender.hasAbility('Dry Skin', 'Solar Power')) {
@@ -645,7 +655,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         texts.push('Bad Dreams');
     }
     if (!defender.hasAbility('Magic Guard') && TRAPPING.includes(move.name)) {
-        if ((field.hasTerrain('Burning') && move.named('Fire Spin')) || (field.hasTerrain('Burning') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Desert') && move.named('Sand Tomb')) || (field.hasTerrain('Dragon\'s Den') && move.named('Magma Storm')) || (field.hasTerrain('Water', 'Underwater') && move.named('Whirlpool'))) {
+        if ((field.hasTerrain('Electric') && move.named('Thunder Cage')) || (field.hasTerrain('Burning') && move.named('Fire Spin')) || (field.hasTerrain('Burning') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Desert') && move.named('Sand Tomb')) || (field.hasTerrain('Dragon\'s Den') && move.named('Magma Storm')) || (field.hasTerrain('Water', 'Underwater') && move.named('Whirlpool'))) {
             damage -= Math.floor(defender.maxHP() / 6);
             texts.push(damage + ' ' + move.name + ' trapping damage in ' + field.terrain);
         }
