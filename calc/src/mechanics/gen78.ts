@@ -53,6 +53,11 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ) {
+  if (field.hasTerrain("Deux Finalis")) {
+    if (move.named("Judgment", "Multipulse", "Multi-Attack", "Techno Blast")) move.category = getShellSideArmCategory(attacker, defender);
+    if (move.named("Nature Power")) move = new Move(gen, "Smelling Salts", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
+  }
   if (field.hasTerrain("Bewitched Woods")) {
     if (move.named("Nature Power")) move = new Move(gen, "Dazzling Gleam", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Fairy"];
@@ -433,6 +438,7 @@ export function calculateSMSSSV(
     if (field.overlay) type = field.overlay === "Psychic" ? "Psychic" : field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
     else if (field.hasTerrain("Bewitched Woods")) type = "Fairy";
+    else if (field.hasTerrain("Deux Finalis")) type = "Rock";
     else if (field.hasTerrain("Haunted")) type = "Ghost";
     else if (field.hasTerrain("Dimensional")) type = "Dark";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
@@ -1088,6 +1094,10 @@ export function calculateSMSSSV(
       return value * e;
     }, 1);
   }
+  if (field.hasTerrain("Deux Finalis")) {
+    if (move.hasType("Fairy")) typeEffectiveness = 1;
+    if (move.hasType("Ghost") && defender.hasType("Rock")) typeEffectiveness *= 0.5;
+  }
   if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
   if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return result;
@@ -1358,9 +1368,10 @@ export function calculateSMSSSV(
     desc.weather = field.weather;
   }
   if (isCritical) {
-    baseDamage = Math.floor(OF32(baseDamage * 1.5));
+    baseDamage = Math.floor(OF32(baseDamage * (field.hasTerrain("Deux Finalis") && (defender.hasItem("Amulet Coin") || field.defenderSide.isAmuletCoin) ? 1 : 1.5)));
     desc.isCritical = isCritical;
   }
+  if (field.hasTerrain("Deux Finalis") && attacker.hasAbility("Beads of Ruin") && defender.hasStatus("ptr")) baseDamage = Math.floor(baseDamage * 1.3);
   var stabMod = 4096;
   if (attacker.hasType(move.type)) {
     if (attacker.hasAbility("Adaptability")) {
@@ -4719,7 +4730,7 @@ function calculateBPModsSMSS(
   }
   if (
     (move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
-    (move.named("Brine") && defender.curHP() <= defender.maxHP() / 2) ||
+    (move.named("Brine") && (defender.curHP() <= defender.maxHP() / 2 || field.hasTerrain("Deux Finalis"))) ||
     (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist"))) ||
     (move.named("Venoshock") &&
       (defender.hasStatus("psn", "tox") ||
@@ -4791,9 +4802,9 @@ function calculateBPModsSMSS(
   }
   var aura = "".concat(move.type, " Aura");
   var isAttackerAura = attacker.hasAbility(aura);
-  var isDefenderAura = defender.hasAbility(aura);
+  var isDefenderAura = !field.hasTerrain("Deux Finalis") && defender.hasAbility(aura);
   var isUserAuraBreak =
-    attacker.hasAbility("Aura Break") || defender.hasAbility("Aura Break");
+    attacker.hasAbility("Aura Break") || (!field.hasTerrain("Deux Finalis") && defender.hasAbility("Aura Break"));
   var isFieldAuraBreak = field.isAuraBreak;
   var isFieldFairyAura = field.isFairyAura && move.type === "Fairy";
   var isFieldDarkAura = field.isDarkAura && move.type === "Dark";
@@ -4829,7 +4840,7 @@ function calculateBPModsSMSS(
     desc.isBattery = true;
   }
   if (field.attackerSide.isPowerSpot) {
-    bpMods.push(field.hasTerrain("Psychic", "Haunted", "Bewitched Woods") ? 6144 : 5325);
+    bpMods.push(field.hasTerrain("Psychic", "Haunted", "Bewitched Woods", "Deux Finalis") ? 6144 : 5325);
     desc.isPowerSpot = true;
   }
   if (
@@ -5302,6 +5313,12 @@ function calculateDfModsSMSS(
     hitsPhysical = false;
   }
   var dfMods = [];
+  if (field.hasTerrain("Deux Finalis")) {
+    if (!field.hasWeather("Rain", "Heavy Rain") && !attacker.hasAbility("Damp") && !defender.hasAbility("Damp") &&
+        !attacker.hasAbility("Beads of Ruin", "Sword of Ruin") &&
+        (defender.hasType("Dark", "Dragon", "Normal") || defender.hasAbility("Aura Break", "Dark Aura", "Fairy Aura", "Purifying Salt"))) dfMods.push(5325);
+    if (attacker.hasStatus("ptr") && ((hitsPhysical && defender.hasAbility("Vessel of Ruin")) || (!hitsPhysical && defender.hasAbility("Tablets of Ruin")))) dfMods.push(5325);
+  }
   if (field.hasTerrain("Dimensional") && defender.hasType("Ghost")) dfMods.push(6144);
   if (defender.hasAbility("Quark Drive") &&
       (field.hasTerrain("Electric") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
@@ -5357,7 +5374,7 @@ function calculateDfModsSMSS(
         "Rainbow",
         "Fairy Tale",
         "Dragon's Den",
-        "Starlight"
+        "Starlight", "Deux Finalis"
       ) &&
       hitsPhysical
     ) {

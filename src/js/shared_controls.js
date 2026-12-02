@@ -66,6 +66,7 @@ var CALC_STATUS = {
 	'Badly Poisoned': 'tox',
 	'Burned': 'brn',
 	'Asleep': 'slp',
+	'Petrified': 'ptr',
 	'Frozen': 'frz'
 };
 
@@ -1026,6 +1027,7 @@ function createField() {
 	var createSide = function (i) {
 		return new calc.Side({
 			nightmareTurns: Number($(i === 0 ? "#nightmareTurnsL" : "#nightmareTurnsR").val()) || 1,
+            isAmuletCoin: $(i === 0 ? "#amuletCoinL" : "#amuletCoinR").prop("checked"),
             isVictoryStar: $(i === 0 ? "#victoryStarL" : "#victoryStarR").prop("checked"),
             fieldType: $(i === 0 ? "#fieldTypeL" : "#fieldTypeR").val() || undefined,
             isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),

@@ -93,6 +93,7 @@ export class Side implements State.Side {
   isFriendGuard: boolean;
     isPastelVeil?: boolean;
     isVictoryStar?: boolean;
+    isAmuletCoin?: boolean;
     nightmareTurns?: number;
     fieldType?: TypeName;
     isAquaRing?: boolean;
@@ -123,6 +124,7 @@ export class Side implements State.Side {
     this.isFriendGuard = !!side.isFriendGuard;
     this.isPastelVeil = !!side.isPastelVeil;
     this.isVictoryStar = !!side.isVictoryStar;
+    this.isAmuletCoin = !!side.isAmuletCoin;
     this.nightmareTurns = Math.max(1, Math.floor(side.nightmareTurns || 1));
     this.fieldType = side.fieldType;
     this.isAquaRing = !!side.isAquaRing;

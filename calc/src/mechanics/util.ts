@@ -264,6 +264,10 @@ export function checkInfiltrator(pokemon: Pokemon, affectedSide: Side) {
 }
 
 export function checkSeedBoost(pokemon: Pokemon, field: Field) {
+    if (field.hasTerrain('Deux Finalis') && pokemon.hasItem('Magical Seed')) {
+      for (const stat of ['def', 'spd', 'spe'] as const) pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : pokemon.hasAbility('Simple') ? 2 : 1)));
+      return;
+    }
     if (field.hasTerrain('Bewitched Woods') && pokemon.hasItem('Magical Seed')) {
       pokemon.boosts.spd = Math.max(-6, Math.min(6, pokemon.boosts.spd + (pokemon.hasAbility('Contrary') ? -1 : pokemon.hasAbility('Simple') ? 2 : 1)));
       return;

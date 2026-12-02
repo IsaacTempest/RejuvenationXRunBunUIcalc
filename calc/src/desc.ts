@@ -141,6 +141,12 @@ export function getRecovery(
     }
   }
 
+  if (field.hasTerrain('Deux Finalis') && attacker.hasAbility('Dark Aura')) {
+    for (let i = 0; i < minD.length; i++) {
+      recovery[0] += Math.floor(Math.min(minD[i] * move.hits, defender.curHP()) / 3);
+      recovery[1] += Math.floor(Math.min(maxD[i] * move.hits, defender.curHP()) / 3);
+    }
+  }
   if (recovery[1] === 0) return {recovery, text};
 
   const minHealthRecovered = toDisplay(notation, recovery[0], attacker.maxHP());
@@ -554,6 +560,7 @@ export function getEndOfTurn(
   if (field.defenderSide.isNightmare && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard')) {
     damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Haunted') ? 3 : 4)); texts.push('Nightmare');
   }
+  if (field.hasTerrain('Deux Finalis') && defender.hasAbility('Gluttony', 'Purifying Salt', 'Soul Eater')) {damage += Math.floor(defender.maxHP() / 16); texts.push(defender.ability || 'field recovery');}
   if (field.hasTerrain('Bewitched Woods')) {
     if (defender.hasType('Grass') && isGrounded(defender, field)) {damage += Math.floor(defender.maxHP() / 16); texts.push('Bewitched Woods');}
     if (defender.hasItem('Magical Seed')) {damage += Math.floor(defender.maxHP() / 16); texts.push('Ingrain');}
@@ -851,7 +858,7 @@ export function getEndOfTurn(
   if (defender.isSaltCure && !defender.hasAbility('Magic Guard')) {
     const isWaterOrSteel = defender.hasType('Water', 'Steel') ||
       (defender.teraType && ['Water', 'Steel'].includes(defender.teraType));
-    damage -= Math.floor(defender.maxHP() / (isWaterOrSteel ? 4 : 8));
+    damage -= Math.floor(defender.maxHP() / (isWaterOrSteel || field.hasTerrain('Deux Finalis') ? 4 : 8));
     texts.push('Salt Cure');
   }
   if (!defender.hasType('Fire') && !defender.hasAbility('Magic Guard') &&
