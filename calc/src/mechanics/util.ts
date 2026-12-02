@@ -102,7 +102,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
         (pokemon.hasAbility('Chlorophyll') && (weather.includes('Sun') || field.hasTerrain('Flower Garden 4', 'Flower Garden 5'))) ||
         (pokemon.hasAbility('Sand Rush') && (weather === 'Sand' || field.hasTerrain('Desert', 'Ashen Beach'))) ||
         (pokemon.hasAbility('Swift Swim') && (weather.includes('Rain') || field.hasTerrain('Water', 'Underwater', 'Murkwater'))) ||
-        (pokemon.hasAbility('Slush Rush') && (['Hail', 'Snow'].includes(weather) || field.hasTerrain('Icy', 'Snowy Mt'))) ||
+        (pokemon.hasAbility('Slush Rush') && (['Hail', 'Snow'].includes(weather) || field.hasTerrain('Icy', 'Snowy Mt', 'Frozen Dimensional'))) ||
         (pokemon.hasAbility('Surge Surfer') && (field.overlay === 'Electric' || field.hasTerrain('Electric', 'Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2', 'Murkwater', 'Water', 'Underwater')))) {
         speedMods.push(8192);
     } else if (pokemon.hasAbility('Quick Feet') && (pokemon.status || field.hasTerrain('Electric'))) {
@@ -377,7 +377,7 @@ export function checkSeedBoost(pokemon: Pokemon, field: Field) {
                 ? Math.max(-6, pokemon.boosts.spe - 1)
                 : Math.min(6, pokemon.boosts.spe + 1);
         }
-        else if (field.hasTerrain('Icy')) {
+        else if (field.hasTerrain('Icy', 'Frozen Dimensional')) {
             pokemon.boosts.spe = pokemon.hasAbility('Contrary')
                 ? Math.max(-6, pokemon.boosts.spe - 2)
                 : Math.min(6, pokemon.boosts.spe + 2);

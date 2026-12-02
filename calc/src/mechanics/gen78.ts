@@ -53,6 +53,13 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ) {
+  if (field.hasTerrain("Frozen Dimensional")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Ice Beam", {isCrit: move.isCrit});
+    if (move.named("Rage")) { move.bp = 60; move.type = "Dark"; move.category = "Physical"; }
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Blaze", "Flame Body", "Flare Boost", "Flash Fire", "Magma Armor", "Solar Power")) pokemon.ability = "" as AbilityName;
+    }
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -366,6 +373,7 @@ export function calculateSMSSSV(
   if (move.named("Terrain Pulse") && isGrounded(attacker, field)) {
     if (field.overlay) type = field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
+    else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
   }
   move.type = type;
   if (field.hasTerrain("Glitch")) {
@@ -1040,6 +1048,7 @@ export function calculateSMSSSV(
 
   if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
+  if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return result;
   if (typeEffectiveness === 0) {
     return result;
   }
@@ -1134,7 +1143,7 @@ export function calculateSMSSSV(
     result.damage = lostHP;
     return result;
   }
-  var fixedDamage = handleFixedDamageMoves(attacker, move);
+  var fixedDamage = field.hasTerrain("Frozen Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
   if (fixedDamage) {
     if (attacker.hasAbility("Parental Bond")) {
       result.damage = [fixedDamage, fixedDamage];
@@ -2655,7 +2664,7 @@ function calculateBasePowerSMSS(
       break;
     case "Power Trip":
     case "Stored Power":
-      basePower = 20 + 20 * countBoosts(gen, attacker.boosts);
+      basePower = 20 + (field.hasTerrain("Frozen Dimensional") && move.named("Power Trip") ? 40 : 20) * countBoosts(gen, attacker.boosts);
       desc.moveBP = basePower;
       break;
     case "Assurance":
@@ -4828,7 +4837,7 @@ function calculateBPModsSMSS(
         bpMods.push(4915);
       }
     } else if (attacker.hasAbility("Refrigerate")) {
-      if (field.hasTerrain("Icy", "Snowy Mt")) {
+      if (field.hasTerrain("Icy", "Snowy Mt", "Frozen Dimensional")) {
         bpMods.push(6144);
       } else {
         bpMods.push(4915);

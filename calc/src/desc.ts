@@ -701,11 +701,11 @@ export function getEndOfTurn(
     }
   } else if (field.hasWeather('Hail')) {
     if (!defender.hasType('Ice') && !defender.hasAbility('Ice Body', 'Magic Guard', 'Overcoat', 'Snow Cloak') && !defender.hasItem('Safety Goggles')) {
-      damage -= Math.floor(defender.maxHP() / 16);
+      damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Frozen Dimensional') ? 8 : 16));
       texts.push('hail damage');
     }
   }
-  if (defender.hasAbility('Ice Body') && (field.hasWeather('Hail', 'Snow') || field.hasTerrain('Icy', 'Snowy Mt'))) {
+  if (defender.hasAbility('Ice Body') && (field.hasWeather('Hail', 'Snow') || field.hasTerrain('Icy', 'Snowy Mt', 'Frozen Dimensional'))) {
     damage += Math.floor(defender.maxHP() / 16);
     texts.push('Ice Body recovery');
   }
