@@ -52,7 +52,34 @@ export function calculateSMSSSV(
   defender: Pokemon,
   move: Move,
   field: Field
-) {
+): Result {
+  if (field.hasTerrain("Colosseum") && move.named("Nature Power")) move = new Move(gen, "Beat Up", {isCrit: move.isCrit});
+  if (move.named("Beat Up")) {
+    const party = field.attackerSide.beatUpParty;
+    if (party && party.length) {
+      const attacks = party.slice(0, 6).map(atk => {
+        const hitField = field.clone(); hitField.attackerSide.beatUpParty = undefined;
+        const hitMove = move.clone(); hitMove.bp = Math.floor(Math.max(1, atk) / 10) + 5; hitMove.hits = 1;
+        return calculateSMSSSV(gen, attacker.clone(), defender.clone(), hitMove, hitField);
+      });
+      const damage = Array.from({length: 16}, (_, i) => attacks.reduce((sum, hit) => sum + (typeof hit.damage === "number" ? hit.damage : (hit.damage as number[])[i]), 0));
+      move.hits = 1;
+      return new Result(gen, attacks[0].attacker, attacks[0].defender, move, field, damage, {...attacks[0].rawDesc, moveName: "Beat Up"});
+    }
+    if (!move.bp) move.bp = Math.floor(attacker.species.baseStats.atk / 10) + 5;
+  }
+  if (field.hasTerrain("Colosseum")) {
+    if (move.named("Terrain Pulse")) move.type = "Steel";
+    if (move.named("First Impression")) move.breaksProtect = true;
+    if (defender.hasAbility("Rattled", "Wimp Out") || (attacker.hasAbility("Quick Draw") && attacker.abilityOn)) move.isCrit = true;
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Steel"];
+      const boost = (stat: "atk" | "def" | "spa" | "spd", n = 1) => { pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + n * (pokemon.hasAbility("Contrary") ? -1 : 1))); };
+      if (pokemon.hasAbility("Battle Armor", "Shell Armor", "Dauntless Shield")) boost("def");
+      if (pokemon.hasAbility("Magic Guard", "Mirror Armor", "Dauntless Shield")) boost("spd");
+      if (pokemon.hasAbility("Intrepid Sword", "Justified", "No Guard")) { boost("atk"); boost("spa"); }
+    }
+  }
   if (field.hasTerrain("Corrupted Cave")) {
     if (move.named("Nature Power")) move = new Move(gen, "Gunk Shot", {isCrit: move.isCrit});
     if (move.named("Terrain Pulse")) move.type = "Poison";
@@ -292,7 +319,7 @@ export function calculateSMSSSV(
           "Short-Circuit 2"
         )
       ? "Electric"
-      : field.hasTerrain("Factory", "Mirror", "Fairy Tale")
+      : field.hasTerrain("Factory", "Mirror", "Fairy Tale", "Colosseum")
       ? "Steel"
       : field.hasTerrain("Rocky")
       ? "Fighting"
@@ -4433,6 +4460,7 @@ function calculateBasePowerSMSS(
       break;
     // UI: Colosseum Field | Internal: Colosseum
     case "Colosseum":
+      if (attacker.hasAbility("Skill Link") && move.hits > 1) basePower *= 1.2;
       if (move.named(
         "Beat Up", "Fell Stinger", "Pay Day", "Pursuit", "Reversal"
       )) {

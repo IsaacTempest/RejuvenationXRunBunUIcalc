@@ -54,6 +54,7 @@ export namespace State {
   }
 
   export interface Side {
+    beatUpParty?: number[];
     spikes?: number;
     steelsurge?: boolean;
     vinelash?: boolean;

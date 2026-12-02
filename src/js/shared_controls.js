@@ -1027,6 +1027,7 @@ function createField() {
 		return new calc.Side({
 			isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
             isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
+            beatUpParty: String($(i === 0 ? "#beatUpPartyL" : "#beatUpPartyR").val() || "").split(",").map(Number).filter(function(n) { return n > 0; }).slice(0, 6),
             isFlowerVeil: $(i === 0 ? "#flowerVeilL" : "#flowerVeilR").prop("checked"),
             isIngrain: $(i === 0 ? "#ingrainL" : "#ingrainR").prop("checked"),
             isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),

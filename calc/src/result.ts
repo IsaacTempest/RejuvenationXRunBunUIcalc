@@ -67,7 +67,7 @@ export class Result {
   }
 
   recoil(notation = '%') {
-    return getRecoil(this.gen, this.attacker, this.defender, this.move, this.damage, notation);
+    return getRecoil(this.gen, this.attacker, this.defender, this.move, this.damage, notation, this.field);
   }
 
   kochance(err = true) {

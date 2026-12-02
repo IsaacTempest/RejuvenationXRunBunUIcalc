@@ -95,7 +95,7 @@ export function displayMove(
   const maxDisplay = toDisplay(notation, max, defender.maxHP());
 
   const recoveryText = getRecovery(gen, attacker, defender, move, damage, notation, field).text;
-  const recoilText = getRecoil(gen, attacker, defender, move, damage, notation).text;
+  const recoilText = getRecoil(gen, attacker, defender, move, damage, notation, field).text;
 
   return `${minDisplay} - ${maxDisplay}${notation}${recoveryText &&
     ` (${recoveryText})`}${recoilText && ` (${recoilText})`}`;
@@ -162,8 +162,10 @@ export function getRecoil(
   defender: Pokemon,
   move: Move,
   damage: Damage,
-  notation = '%'
+  notation = '%',
+  field?: Field
 ) {
+  if (field?.hasTerrain('Colosseum') && attacker.hasAbility('Wonder Guard') && !move.named('Struggle')) return {recoil: [0, 0] as [number, number], text: ''};
   const [minDamage, maxDamage] = damageRange(damage);
   const min = (typeof minDamage === 'number' ? minDamage : minDamage[0] + minDamage[1]) * move.hits;
   const max = (typeof maxDamage === 'number' ? maxDamage : maxDamage[0] + maxDamage[1]) * move.hits;
@@ -280,6 +282,13 @@ export function getKOChance(
   if (move.timesUsed === undefined) move.timesUsed = 1;
   if (move.timesUsedWithMetronome === undefined) move.timesUsedWithMetronome = 1;
 
+  if (field.hasTerrain('Colosseum') && defender.hasAbility('Stalwart', 'Sturdy') &&
+      defender.curHP() === defender.maxHP() && move.hits === 1 && !move.named('Beat Up') &&
+      !attacker.hasAbility('Mold Breaker', 'Teravolt', 'Turboblaze', 'Parental Bond') &&
+      getHazards(gen, defender, field.defenderSide, field).damage === 0 &&
+      damage[damage.length - 1] >= defender.curHP()) {
+    return {chance: 0, n: 1, text: `cannot OHKO from full HP (${defender.ability})`};
+  }
   if (damage[0] >= defender.maxHP() && move.timesUsed === 1 && move.timesUsedWithMetronome === 1) {
     return {chance: 1, n: 1, text: 'guaranteed OHKO'};
   }
@@ -287,7 +296,7 @@ export function getKOChance(
   const hazards = getHazards(gen, defender, field.defenderSide, field);
   const eot = getEndOfTurn(gen, attacker, defender, move, field);
   const toxicCounter =
-     defender.hasStatus('tox') && !defender.hasAbility('Magic Guard') ? defender.toxicCounter : 0;
+     defender.hasStatus('tox') && !defender.hasAbility('Magic Guard') && !(field.hasTerrain('Colosseum') && defender.hasAbility('Wonder Guard')) ? defender.toxicCounter : 0;
   // var berryHP = todo!s
   // multi-hit moves have too many possibilities for brute-forcing to work, so reduce it
   // to an approximate distribution
@@ -452,6 +461,7 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
   let damage = 0;
   const texts: string[] = [];
 
+  if (field.hasTerrain('Colosseum') && defender.hasAbility('Wonder Guard')) return {damage, texts};
   if (defender.hasItem('Heavy-Duty Boots')) {
     return {damage, texts};
   }
@@ -570,6 +580,10 @@ export function getEndOfTurn(
   move: Move,
   field: Field
 ) {
+  if (field.hasTerrain('Colosseum')) {
+    if (attacker.hasAbility('Wonder Guard')) { attacker = attacker.clone(); attacker.ability = 'Magic Guard' as typeof attacker.ability; }
+    if (defender.hasAbility('Wonder Guard')) { defender = defender.clone(); defender.ability = 'Magic Guard' as typeof defender.ability; }
+  }
   let damage = 0;
   const texts = [];
   if ((field.terrain || '').startsWith('Flower Garden ') && (field.defenderSide.isIngrain || defender.hasItem('Synthetic Seed'))) {
