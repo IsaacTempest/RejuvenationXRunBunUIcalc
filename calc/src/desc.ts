@@ -567,6 +567,11 @@ export function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
+  if (attacker.hasAbility('World of Nightmares') && !defender.hasAbility('Magic Guard')) {
+    damage -= Math.floor(defender.maxHP() * (field.defenderSide.nightmareTurns || 1) / (field.hasTerrain('New World') ? 16 : 32));
+    texts.push('World of Nightmares (selected turn)');
+  }
+
   if (field.defenderSide.isAquaRing) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');

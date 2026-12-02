@@ -75,6 +75,14 @@ export function calculateSMSSSV(
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
   }
+  if (field.hasTerrain("New World")) {
+    field.weather = undefined;
+    field.overlay = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Spacial Rend", {isCrit: move.isCrit});
+    for (const pair of [[attacker, field.attackerSide], [defender, field.defenderSide]] as const) {
+      if (pair[1].fieldType && pair[0].hasAbility("Mimicry", "Multitype", "RKS System")) pair[0].types = [pair[1].fieldType];
+    }
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -392,6 +400,7 @@ export function calculateSMSSSV(
     else if (field.hasTerrain("Infernal")) type = "Fire";
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
+  if (field.hasTerrain("New World") && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = field.attackerSide.fieldType || "Normal";
   move.type = type;
   if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
 
@@ -471,7 +480,7 @@ export function calculateSMSSSV(
       !defender.hasType(attacker.types[0]) &&
       (!attacker.types[1] || !defender.hasType(attacker.types[1]))) ||
     (move.named("Dream Eater") &&
-      !(defender.hasStatus("slp") || defender.hasAbility("Comatose"))) ||
+      !(defender.hasStatus("slp") || defender.hasAbility("Comatose") || attacker.hasAbility("World of Nightmares"))) ||
     (move.named("Steel Roller") && !field.terrain) ||
     (move.named("Poltergeist") && !defender.item)
   ) {
@@ -568,8 +577,8 @@ export function calculateSMSSSV(
             ? addedType!.effectiveness[defender.types[1]]!
             : 1);
         if (
-          defender.hasAbility("Flash Fire") ||
-          field.hasWeather("Heavy Rain")
+          !field.hasTerrain("New World") && (defender.hasAbility("Flash Fire") ||
+          field.hasWeather("Heavy Rain"))
         ) {
           typeEffectiveness *= 0;
         }
@@ -589,8 +598,8 @@ export function calculateSMSSSV(
             ? addedType!.effectiveness[defender.types[1]]!
             : 1);
         if (
-          defender.hasAbility("Flash Fire") ||
-          field.hasWeather("Heavy Rain")
+          !field.hasTerrain("New World") && (defender.hasAbility("Flash Fire") ||
+          field.hasWeather("Heavy Rain"))
         ) {
           typeEffectiveness *= 0;
         }
@@ -3676,7 +3685,7 @@ function calculateBasePowerSMSS(
           "Future Sight",
           "Hyperspace Fury",
           "Hyperspace Hole",
-          "Meteor Mash",
+          "Meteor Beam", "Light That Burns the Sky", "Meteor Mash",
           "Moonblast",
           "Spacial Rend",
           "Nature Power",
@@ -3700,7 +3709,7 @@ function calculateBasePowerSMSS(
           "Earth Power",
           "Eruption",
           "Flash Cannon",
-          "FleurCannon",
+          "Fleur Cannon",
           "Freeze Shock",
           "Fusion Bolt",
           "Fusion Flare",
@@ -3710,7 +3719,7 @@ function calculateBasePowerSMSS(
           "Luster Purge",
           "Magma Storm",
           "Mind Blown",
-          "Mirro Shot",
+          "Mirror Beam", "Mirror Shot",
           "Mist Ball",
           "Moongeist Beam",
           "Multi-Attack",
@@ -3741,7 +3750,7 @@ function calculateBasePowerSMSS(
           "V-Create",
           "Continental Crush",
           "Genesis Supernova",
-          "Menacing Moonraze Maeltrom",
+          "Menacing Moonraze Maelstrom",
           "Searing Sunraze Smash",
           "Soul-Stealing 7-Star Strike"
         )
@@ -5435,7 +5444,7 @@ function calculateFinalModsSMSS(
     (attacker.hasAbility("Queenly Majesty") &&
       field.hasTerrain("Chess Board", "Fairy Tale")) ||
     (field.hasTerrain("Starlight", "New World") &&
-      attacker.hasAbility("Victory Star"))
+      (attacker.hasAbility("Victory Star") || field.hasTerrain("New World") && field.attackerSide.isVictoryStar))
   ) {
     finalMods.push(6144);
     desc.attackerAbility = attacker.ability;
@@ -5570,7 +5579,13 @@ function calculateFinalModsSMSS(
     }
   }
   if (defender.hasAbility("Shadow Shield")) {
-    if (field.hasTerrain("Dark Crystal", "Starlight", "New World")) {
+    if (field.hasTerrain("New World")) {
+      finalMods.push(3072);
+      if (defender.curHP() === defender.maxHP() && !field.defenderSide.isSR &&
+          (!field.defenderSide.spikes || !isGrounded(defender, field)) &&
+          !attacker.hasAbility("Parental Bond (Child)")) finalMods.push(2048);
+      desc.defenderAbility = defender.ability;
+    } else if (field.hasTerrain("Dark Crystal", "Starlight", "New World")) {
       if (
         defender.curHP() === defender.maxHP() &&
         !field.defenderSide.isSR &&

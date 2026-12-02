@@ -71,6 +71,9 @@ export namespace State {
     isFlowerGift?: boolean;
     isFriendGuard?: boolean;
     isPastelVeil?: boolean;
+    isVictoryStar?: boolean;
+    nightmareTurns?: number;
+    fieldType?: I.TypeName;
     isAquaRing?: boolean;
     isTarShot?: boolean;
     isAuroraVeil?: boolean;

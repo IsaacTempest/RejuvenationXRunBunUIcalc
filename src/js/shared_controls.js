@@ -1025,7 +1025,10 @@ function createField() {
 
 	var createSide = function (i) {
 		return new calc.Side({
-			isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
+			nightmareTurns: Number($(i === 0 ? "#nightmareTurnsL" : "#nightmareTurnsR").val()) || 1,
+            isVictoryStar: $(i === 0 ? "#victoryStarL" : "#victoryStarR").prop("checked"),
+            fieldType: $(i === 0 ? "#fieldTypeL" : "#fieldTypeR").val() || undefined,
+            isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
             isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
             isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),
             spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],

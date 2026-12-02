@@ -1,5 +1,5 @@
 import {State} from './state';
-import {GameType, Weather, Terrain} from './data/interface';
+import {GameType, Weather, Terrain, TypeName} from './data/interface';
 
 export class Field implements State.Field {
   gameType: GameType;
@@ -92,6 +92,9 @@ export class Side implements State.Side {
   isFlowerGift: boolean;
   isFriendGuard: boolean;
     isPastelVeil?: boolean;
+    isVictoryStar?: boolean;
+    nightmareTurns?: number;
+    fieldType?: TypeName;
     isAquaRing?: boolean;
     isTarShot?: boolean;
   isAuroraVeil: boolean;
@@ -117,6 +120,9 @@ export class Side implements State.Side {
     this.isFlowerGift = !!side.isFlowerGift;
     this.isFriendGuard = !!side.isFriendGuard;
     this.isPastelVeil = !!side.isPastelVeil;
+    this.isVictoryStar = !!side.isVictoryStar;
+    this.nightmareTurns = Math.max(1, Math.floor(side.nightmareTurns || 1));
+    this.fieldType = side.fieldType;
     this.isAquaRing = !!side.isAquaRing;
     this.isTarShot = !!side.isTarShot;
     this.isAuroraVeil = !!side.isAuroraVeil;
