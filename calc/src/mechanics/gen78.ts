@@ -75,6 +75,13 @@ export function calculateSMSSSV(
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
   }
+  if (field.hasTerrain("Underwater")) {
+    field.weather = undefined;
+    field.overlay = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Water Pulse", {isCrit: move.isCrit});
+    if (move.named("Wave Crash")) move.recoil = [1, 4];
+    for (const pokemon of [attacker, defender]) if (pokemon.hasItem("Elemental Seed")) pokemon.types = ["Water"];
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -394,6 +401,7 @@ export function calculateSMSSSV(
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   move.type = type;
   if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
+  if (field.hasTerrain("Underwater") && move.hasType("Fire")) return result;
 
   if (field.hasTerrain("Glitch")) {
     if (
@@ -936,19 +944,13 @@ export function calculateSMSSSV(
         ) {
           typeEffectiveness *= 0;
         }
-      } else if (move.hasType("Ground") && field.hasTerrain("Underwater")) {
+      } else if ((move.hasType("Ground") || move.named("Dragon Darts", "Grav Apple")) && field.hasTerrain("Underwater")) {
         typeEffectiveness =
           moveType *
           addedType!.effectiveness[defender.types[0]]! *
           (defender.types[1]
             ? addedType!.effectiveness[defender.types[1]]!
             : 1);
-        if (
-          defender.hasAbility("Water Absorb", "Dry Skin", "Storm Drain") ||
-          field.hasWeather("Harsh Sunshine")
-        ) {
-          typeEffectiveness *= 0;
-        }
       }
       break;
     default:
@@ -4154,12 +4156,12 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Underwater":
-      if (move.named("Anchor Shot")) {
+      if (move.named("Anchor Shot", "Dragon Darts")) {
         basePower *= 2;
-      } else if (move.named("Water Pulse", "Nature Power")) {
+      } else if (move.named("Water Pulse", "Jet Punch", "Nature Power")) {
         basePower *= 1.5;
       } else if (
-        move.named("Dive", "Bounce", "Fly", "Sky Drop", "Acid Downpour")
+        move.named("Dive", "Triple Dive", "Bounce", "Fly", "Sky Drop", "Acid Downpour")
       ) {
         basePower *= 1.3;
       }
@@ -4172,7 +4174,7 @@ function calculateBasePowerSMSS(
       }
       if (
         move.category === "Physical" &&
-        (!move.hasType("Water") || !attacker.hasAbility("Steelworker"))
+        !move.hasType("Water") && !attacker.hasType("Water")
       ) {
         basePower *= 0.5;
       }
@@ -4667,7 +4669,7 @@ function calculateBPModsSMSS(
   turnOrder: string
 ): number[] {
   var bpMods = [];
-  if (field.hasTerrain("Water") && attacker.hasAbility("Propeller Tail") &&
+  if (field.hasTerrain("Water", "Underwater") && attacker.hasAbility("Propeller Tail") &&
       (gen.moves.get(toID(move.originalName))?.priority || 0) > 0) bpMods.push(6144);
 
   if (field.overlay === "Misty" && !field.hasTerrain("Misty")) {

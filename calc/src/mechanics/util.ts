@@ -103,7 +103,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
         (pokemon.hasAbility('Sand Rush') && (weather === 'Sand' || field.hasTerrain('Desert', 'Ashen Beach'))) ||
         (pokemon.hasAbility('Swift Swim') && (weather.includes('Rain') || (field.hasTerrain('Underwater', 'Murkwater') || field.hasTerrain('Water') && isGrounded(pokemon, field)))) ||
         (pokemon.hasAbility('Slush Rush') && (['Hail', 'Snow'].includes(weather) || field.hasTerrain('Icy', 'Snowy Mt', 'Frozen Dimensional'))) ||
-        (pokemon.hasAbility('Surge Surfer') && (field.overlay === 'Electric' || field.hasTerrain('Electric', 'Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2', 'Murkwater', 'Water', 'Underwater')))) {
+        (pokemon.hasAbility('Surge Surfer') && (field.overlay === 'Electric' || field.hasTerrain('Electric', 'Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2', 'Murkwater', 'Water')))) {
         speedMods.push(8192);
     } else if (pokemon.hasAbility('Quick Feet') && (pokemon.status || field.hasTerrain('Electric'))) {
     speedMods.push(6144);
@@ -121,7 +121,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
   if (field.hasTerrain('Water', 'Murkwater') && isGrounded(pokemon, field) && !(pokemon.hasAbility('Surge Surfer', 'Swift Swim') || pokemon.hasType('Water')) || (field.hasTerrain('New World') && isGrounded(pokemon, field))) {
     speedMods.push(3072);
   }
-  if (field.hasTerrain('Underwater') && !(pokemon.hasAbility('Swift Swim') || pokemon.hasType('Water'))) {
+  if (field.hasTerrain('Underwater') && !(pokemon.hasAbility('Eelevate', 'Surge Surfer', 'Swift Swim') || pokemon.hasType('Water'))) {
       speedMods.push(2048);
   }
   if (field.hasTerrain('Electric') && pokemon.hasAbility('Steadfast')) speedMods.push(6144);

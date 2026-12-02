@@ -20,8 +20,8 @@ var util_2 = require("./util");
 exports.strikerdmg = 0;
 exports.magdmg = 0;
 function calculateSMSSSV(gen, attacker, defender, move, field) {
-    var e_1, _d, e_2, _e;
-    var _f;
+    var e_1, _d, e_2, _e, e_3, _f;
+    var _g;
     if (field.hasTerrain("Frozen Dimensional")) {
         if (move.named("Nature Power"))
             move = new move_1.Move(gen, "Ice Beam", { isCrit: move.isCrit });
@@ -31,8 +31,8 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             move.category = "Physical";
         }
         try {
-            for (var _g = __values([attacker, defender]), _h = _g.next(); !_h.done; _h = _g.next()) {
-                var pokemon = _h.value;
+            for (var _h = __values([attacker, defender]), _j = _h.next(); !_j.done; _j = _h.next()) {
+                var pokemon = _j.value;
                 if (pokemon.hasAbility("Blaze", "Flame Body", "Flare Boost", "Flash Fire", "Magma Armor", "Solar Power"))
                     pokemon.ability = "";
             }
@@ -40,7 +40,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
         catch (e_1_1) { e_1 = { error: e_1_1 }; }
         finally {
             try {
-                if (_h && !_h.done && (_d = _g["return"])) _d.call(_g);
+                if (_j && !_j.done && (_d = _h["return"])) _d.call(_h);
             }
             finally { if (e_1) throw e_1.error; }
         }
@@ -66,6 +66,28 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             move = new move_1.Move(gen, "Whirlpool", { isCrit: move.isCrit });
         if (move.named("Wave Crash"))
             move.recoil = [1, 4];
+    }
+    if (field.hasTerrain("Underwater")) {
+        field.weather = undefined;
+        field.overlay = undefined;
+        if (move.named("Nature Power"))
+            move = new move_1.Move(gen, "Water Pulse", { isCrit: move.isCrit });
+        if (move.named("Wave Crash"))
+            move.recoil = [1, 4];
+        try {
+            for (var _k = __values([attacker, defender]), _l = _k.next(); !_l.done; _l = _k.next()) {
+                var pokemon = _l.value;
+                if (pokemon.hasItem("Elemental Seed"))
+                    pokemon.types = ["Water"];
+            }
+        }
+        catch (e_2_1) { e_2 = { error: e_2_1 }; }
+        finally {
+            try {
+                if (_l && !_l.done && (_e = _k["return"])) _e.call(_k);
+            }
+            finally { if (e_2) throw e_2.error; }
+        }
     }
     if (field.hasTerrain("Underwater"))
         field.overlay = undefined;
@@ -327,6 +349,8 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
         type = "Flying";
     move.type = type;
     if (field.hasTerrain("Water") && move.hasType("Ground"))
+        return result;
+    if (field.hasTerrain("Underwater") && move.hasType("Fire"))
         return result;
     if (field.hasTerrain("Glitch")) {
         if (move.hasType("Normal", "Fighting", "Ghost", "Poison", "Bug", "Flying", "Ground", "Rock")) {
@@ -718,17 +742,13 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
                     typeEffectiveness *= 0;
                 }
             }
-            else if (move.hasType("Ground") && field.hasTerrain("Underwater")) {
+            else if ((move.hasType("Ground") || move.named("Dragon Darts", "Grav Apple")) && field.hasTerrain("Underwater")) {
                 typeEffectiveness =
                     moveType *
                         addedType.effectiveness[defender.types[0]] *
                         (defender.types[1]
                             ? addedType.effectiveness[defender.types[1]]
                             : 1);
-                if (defender.hasAbility("Water Absorb", "Dry Skin", "Storm Drain") ||
-                    field.hasWeather("Harsh Sunshine")) {
-                    typeEffectiveness *= 0;
-                }
             }
             break;
         default:
@@ -850,18 +870,18 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
         if (move.named("Flying Press")) {
             var chart = gen.types.get((0, util_1.toID)("Flying")).effectiveness;
             try {
-                for (var _j = __values(defender.types), _k = _j.next(); !_k.done; _k = _j.next()) {
-                    var t = _k.value;
+                for (var _m = __values(defender.types), _o = _m.next(); !_o.done; _o = _m.next()) {
+                    var t = _o.value;
                     if (chart[t] < 1)
                         typeEffectiveness /= chart[t];
                 }
             }
-            catch (e_2_1) { e_2 = { error: e_2_1 }; }
+            catch (e_3_1) { e_3 = { error: e_3_1 }; }
             finally {
                 try {
-                    if (_k && !_k.done && (_e = _j["return"])) _e.call(_j);
+                    if (_o && !_o.done && (_f = _m["return"])) _f.call(_m);
                 }
-                finally { if (e_2) throw e_2.error; }
+                finally { if (e_3) throw e_3.error; }
             }
         }
     }
@@ -1111,7 +1131,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     }
     if (move.dropsStats && move.timesUsed > 1) {
         var simpleMultiplier = attacker.hasAbility("Simple") ? 2 : 1;
-        desc.moveTurns = "over ".concat((_f = move.timesUsed) === null || _f === void 0 ? void 0 : _f.toString(), " turns");
+        desc.moveTurns = "over ".concat((_g = move.timesUsed) === null || _g === void 0 ? void 0 : _g.toString(), " turns");
         var hasWhiteHerb = attacker.hasItem("White Herb");
         var usedWhiteHerb = false;
         var dropCount = attacker.boosts[attackStat];
@@ -2676,13 +2696,13 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             desc.moveType = move.type;
             break;
         case "Underwater":
-            if (move.named("Anchor Shot")) {
+            if (move.named("Anchor Shot", "Dragon Darts")) {
                 basePower *= 2;
             }
-            else if (move.named("Water Pulse", "Nature Power")) {
+            else if (move.named("Water Pulse", "Jet Punch", "Nature Power")) {
                 basePower *= 1.5;
             }
-            else if (move.named("Dive", "Bounce", "Fly", "Sky Drop", "Acid Downpour")) {
+            else if (move.named("Dive", "Triple Dive", "Bounce", "Fly", "Sky Drop", "Acid Downpour")) {
                 basePower *= 1.3;
             }
             if (move.hasType("Fire")) {
@@ -2695,7 +2715,7 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
                 basePower *= 1.5;
             }
             if (move.category === "Physical" &&
-                (!move.hasType("Water") || !attacker.hasAbility("Steelworker"))) {
+                !move.hasType("Water") && !attacker.hasType("Water")) {
                 basePower *= 0.5;
             }
             desc.moveBP = basePower;
@@ -3013,7 +3033,7 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
 function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePower, hasAteAbilityTypeChange, turnOrder) {
     var _d;
     var bpMods = [];
-    if (field.hasTerrain("Water") && attacker.hasAbility("Propeller Tail") &&
+    if (field.hasTerrain("Water", "Underwater") && attacker.hasAbility("Propeller Tail") &&
         (((_d = gen.moves.get((0, util_1.toID)(move.originalName))) === null || _d === void 0 ? void 0 : _d.priority) || 0) > 0)
         bpMods.push(6144);
     if (field.overlay === "Misty" && !field.hasTerrain("Misty")) {

@@ -568,7 +568,7 @@ export function getEndOfTurn(
   let damage = 0;
   const texts = [];
   if (field.defenderSide.isAquaRing) {
-    damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
+    damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water', 'Underwater') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');
   }
   if (field.hasTerrain('Burning', 'Infernal') && isGrounded(defender, field) && !defender.hasType('Fire') &&
@@ -602,7 +602,7 @@ export function getEndOfTurn(
           texts.push(damage + ' Stealth Rock damage in Wasteland');
       }
   }
-  else if ((field.hasTerrain('Misty', 'Swamp') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Underwater') && defender.hasAbility('Dry Skin', 'Water Abosrb') && isGrounded(defender, field)) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
+  else if ((field.hasTerrain('Misty', 'Swamp') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
       (field.hasTerrain('Forest') && defender.hasAbility('Sap Sipper')) || (field.hasTerrain('Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2') && defender.hasAbility('Volt Absorb'))) {
       damage += Math.floor(defender.maxHP() / 16);
       if (defender.hasStatus('slp') && field.hasTerrain('Rainbow')) {
@@ -611,20 +611,6 @@ export function getEndOfTurn(
       else {
           texts.push(damage + ' ' + defender.ability + ' in ' + field.terrain);
       }
-  }
-  else if (field.hasTerrain('Underwater') && defender.hasType('Fire', 'Ground', 'Rock') && !defender.hasAbility('Magic Guard', 'Swift Swim')) {
-      var waterType = gen.types.get(toID('water'))!;
-      var effectiveness = waterType.effectiveness[defender.types[0]]! * (defender.types[1] ? waterType.effectiveness[defender.types[1]] : 1)!;
-      if (effectiveness == 2) {
-          damage -= Math.floor(defender.maxHP() / 2);
-      }
-      else if (effectiveness == 4) {
-          damage -= Math.floor(defender.maxHP() / 4);
-      }
-      if (defender.hasAbility('Flame Body', 'Magma Armor')) {
-          damage *= 2;
-      }
-      texts.push(damage + ' Underwater field damage');
   }
   else if (field.hasTerrain('Murkwater') && isGrounded(defender, field) && !defender.hasType('Poison', 'Steel') && !defender.hasAbility('Immunity', 'Magic Guard', 'Poison Heal', 'Toxic Boost', 'wonder Guard')) {
       var poisonType = gen.types.get(toID('poison'))!;
@@ -676,6 +662,18 @@ export function getEndOfTurn(
   if (field.hasTerrain('Water') && isGrounded(defender, field) && defender.hasAbility('Dry Skin', 'Water Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
     texts.push('Water Surface recovery');
+  }
+  if (field.hasTerrain('Underwater')) {
+    const water = gen.types.get(toID('Water'))!.effectiveness;
+    const effectiveness = defender.types.reduce((v, t) => v * water[t]!, 1);
+    if (effectiveness > 1 && !defender.hasAbility('Dry Skin', 'Magic Guard', 'Storm Drain', 'Swift Swim')) {
+      damage -= Math.floor(defender.maxHP() * effectiveness * (defender.hasAbility('Flame Body', 'Magma Armor') ? 2 : 1) / 8);
+      texts.push('Underwater field damage');
+    }
+    if (defender.hasAbility('Dry Skin', 'Water Absorb')) {
+      damage += Math.floor(defender.maxHP() / 16);
+      texts.push('Underwater recovery');
+    }
   }
   if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
