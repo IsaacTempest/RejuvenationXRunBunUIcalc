@@ -83,6 +83,15 @@ export function calculateSMSSSV(
       if (pair[1].fieldType && pair[0].hasAbility("Mimicry", "Multitype", "RKS System")) pair[0].types = [pair[1].fieldType];
     }
   }
+  if (field.hasTerrain("Inverse")) {
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry") || pokemon.hasItem("Magical Seed")) pokemon.types = ["Normal"];
+      if (pokemon.hasItem("Magical Seed")) pokemon.ability = "Normalize" as AbilityName;
+    }
+    if (move.named("Nature Power")) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: "Trick Room", terrain: field.terrain,
+    });
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -401,6 +410,7 @@ export function calculateSMSSSV(
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   if (field.hasTerrain("New World") && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = field.attackerSide.fieldType || "Normal";
+  if (field.hasTerrain("Inverse") && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = "Normal";
   move.type = type;
   if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
 
@@ -1019,54 +1029,12 @@ export function calculateSMSSSV(
       typeEffectiveness = 0;
     }
   } else if (field.hasTerrain("Inverse")) {
-    typeEffectiveness = 1;
-    if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 0
-    ) {
-      typeEffectiveness *= 2;
-    } else if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 0.5
-    ) {
-      typeEffectiveness *= 2;
-    } else if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 1
-    ) {
-      typeEffectiveness *= 1;
-    } else if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 2
-    ) {
-      typeEffectiveness *= 0.5;
-    }
-    if (defender.types[1] != undefined) {
-      if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 0
-      ) {
-        typeEffectiveness *= 2;
-      } else if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 0.5
-      ) {
-        typeEffectiveness *= 2;
-      } else if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 1
-      ) {
-        typeEffectiveness *= 1;
-      } else if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 2
-      ) {
-        typeEffectiveness *= 0.5;
-      }
-    }
-    if (move.named("Freeze Dry") && defender.hasType("Water")) {
-      typeEffectiveness *= 4;
-    }
-    if (
-      defender.hasType("Flying") &&
-      field.hasWeather("Strong Winds") &&
-      typeEffectiveness > 1
-    ) {
-      typeEffectiveness /= 2;
-      desc.weather = field.weather;
-    }
+    typeEffectiveness = defender.types.reduce((value, t) => {
+      const ordinary = getMoveEffectiveness(gen, move, t, false, false);
+      let inverted = ordinary === 0 ? 2 : 1 / ordinary;
+      if (t === "Flying" && field.hasWeather("Strong Winds") && inverted > 1) inverted = 1;
+      return value * inverted;
+    }, 1);
   }
   if (field.hasTerrain("Electric") && attacker.hasAbility("Teravolt") && move.hasType("Electric")) {
     const chart = gen.types.get(toID(move.type))!.effectiveness;

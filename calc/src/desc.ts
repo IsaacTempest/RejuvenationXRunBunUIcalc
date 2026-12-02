@@ -460,25 +460,9 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
         texts.push(damage + ' damage Stealth Rock in ' + field.terrain);
     }
     else if (field.hasTerrain('Inverse')) {
-        if (effectiveness == 0.25) {
-            damage *= 8;
-            texts.push(damage + ' Stealth Rock damage in ' + field.terrain);
-        }
-        else if (effectiveness == 0.5) {
-            damage *= 4;
-            texts.push(damage + ' Stealth Rock damage in ' + field.terrain);
-        }
-        else if (effectiveness == 2) {
-            damage /= 4;
-            texts.push(damage + ' Stealth Rock damage in ' + field.terrain);
-        }
-        else if (effectiveness == 4) {
-            damage /= 8;
-            texts.push(damage + ' Stealth Rock damage in ' + field.terrain);
-        }
-        else {
-            texts.push(damage + ' Stealth Rock damage in ' + field.terrain);
-        }
+        const inverse = defender.types.reduce((value, t) => value * (rockType.effectiveness[t] === 0 ? 2 : 1 / rockType.effectiveness[t]!), 1);
+        damage = Math.floor(inverse * defender.maxHP() / 8);
+        texts.push('inverse Stealth Rock');
     }
     else {
         texts.push(damage + ' Stealth Rock damage');

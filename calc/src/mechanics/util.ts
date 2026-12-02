@@ -263,6 +263,8 @@ export function checkInfiltrator(pokemon: Pokemon, affectedSide: Side) {
 }
 
 export function checkSeedBoost(pokemon: Pokemon, field: Field) {
+    if (field.hasTerrain('Inverse') && pokemon.hasItem('Magical Seed')) return;
+
     if (field.hasTerrain('Infernal') && pokemon.hasItem('Elemental Seed')) {
       for (const stat of ['atk', 'spa'] as const) pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : 1)));
       return;
@@ -411,7 +413,7 @@ export function checkSeedBoost(pokemon: Pokemon, field: Field) {
                 ? Math.max(-6, pokemon.boosts.spd - 1)
                 : Math.min(6, pokemon.boosts.spd + 1);
         }
-        else if (field.hasTerrain('New World', 'Inverse')) {
+        else if (field.hasTerrain('New World')) {
             pokemon.boosts.atk = pokemon.hasAbility('Contrary')
                 ? Math.max(-6, pokemon.boosts.atk - 1)
                 : Math.min(6, pokemon.boosts.atk + 1);
