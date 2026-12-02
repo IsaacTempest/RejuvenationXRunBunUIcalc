@@ -546,15 +546,15 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
             texts.push('sandstorm damage');
         }
     }
-    else if (field.hasWeather('Hail') || field.hasTerrain('Icy', 'Snowy Mt')) {
-        if (defender.hasAbility('Ice Body')) {
-            damage += Math.floor(defender.maxHP() / 16);
-            texts.push(damage + ' hp Ice Body recovery');
-        }
-        else if (!defender.hasType('Ice') && !defender.hasAbility('Magic Guard', 'Overcoat', 'Snow Cloak') && !defender.hasItem('Safety Goggles')) {
+    else if (field.hasWeather('Hail')) {
+        if (!defender.hasType('Ice') && !defender.hasAbility('Ice Body', 'Magic Guard', 'Overcoat', 'Snow Cloak') && !defender.hasItem('Safety Goggles')) {
             damage -= Math.floor(defender.maxHP() / 16);
-            texts.push(damage + ' hail damage');
+            texts.push('hail damage');
         }
+    }
+    if (defender.hasAbility('Ice Body') && (field.hasWeather('Hail', 'Snow') || field.hasTerrain('Icy', 'Snowy Mt'))) {
+        damage += Math.floor(defender.maxHP() / 16);
+        texts.push('Ice Body recovery');
     }
     var loseItem = move.named('Knock Off') && !defender.hasAbility('Sticky Hold');
     if (defender.hasItem('Leftovers') && !loseItem) {
@@ -642,20 +642,9 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         }
     }
     else if (defender.hasStatus('brn')) {
-        if (field.hasTerrain('Icy')) {
-            if (defender.hasAbility('Heatproof')) {
-                damage -= Math.floor(defender.maxHP() / 64);
-                texts.push(damage + ' reduced burn damage');
-            }
-            damage -= Math.floor(defender.maxHP() / 32);
-            texts.push(damage + ' reduced burn damage');
-        }
-        if (defender.hasAbility('Heatproof')) {
-            damage -= Math.floor(defender.maxHP() / (gen.num > 6 ? 32 : 16));
-            texts.push('reduced burn damage');
-        }
-        else if (!defender.hasAbility('Magic Guard')) {
-            damage -= Math.floor(defender.maxHP() / (gen.num === 1 || gen.num > 6 ? 16 : 8));
+        if (!defender.hasAbility('Magic Guard')) {
+            var divisor = field.hasTerrain('Icy') ? 32 : (gen.num === 1 || gen.num > 6 ? 16 : 8);
+            damage -= Math.floor(defender.maxHP() / (divisor * (defender.hasAbility('Heatproof') ? 2 : 1)));
             texts.push('burn damage');
         }
     }

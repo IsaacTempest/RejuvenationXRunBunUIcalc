@@ -36,6 +36,8 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     }
     if (field.hasTerrain("Burning") && field.hasWeather("Snow"))
         field.weather = undefined;
+    if (field.hasTerrain("Icy") && move.named("Matcha Gotcha"))
+        move.drain = [65, 100];
     (0, util_2.checkAirLock)(attacker, field);
     (0, util_2.checkAirLock)(defender, field);
     (0, util_2.checkForecast)(attacker, field.weather);
@@ -757,6 +759,9 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             return value * (type === "Ground" ? 1 : chart_1[type]);
         }, 1);
     }
+    if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
+        gen.types.get((0, util_1.toID)(move.type)).effectiveness.Ice > 1)
+        typeEffectiveness /= 2;
     if (typeEffectiveness === 0) {
         return result;
     }
@@ -2240,12 +2245,14 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             desc.moveType = move.type;
             break;
         case "Icy":
-            if (move.named("Scald", "Steam Eruption")) {
+            if (move.named("Hydro Steam", "Scald", "Steam Eruption")) {
                 basePower *= 0.5;
             }
-            else if (move.named("Splintered Stormshards", "Eruption", "Fire Pledge", "Flame Burst", "Heat Wave", "Incinerate", "Lava Plume", "Mind Blown", "Searing Shot", "Inferno Overdrive")) {
+            else if (move.named("Burning Jealousy", "Magma Drift", "Raging Fury", "Eruption", "Fire Pledge", "Flame Burst", "Heat Wave", "Incinerate", "Lava Plume", "Mind Blown", "Searing Shot", "Inferno Overdrive")) {
                 basePower *= 1.3;
             }
+            if (move.named("Bitter Malice", "Chilling Water"))
+                basePower *= 1.5;
             if (move.hasType("Ice")) {
                 basePower *= 1.5;
             }
@@ -3421,7 +3428,7 @@ function calculateDfModsSMSS(gen, attacker, defender, move, field, desc, isCriti
         defender.hasType("Fairy") &&
         !hitsPhysical) ||
         (field.hasTerrain("Desert") && defender.hasType("Ground")) ||
-        (field.hasTerrain("Icy", "Snowy Mt") &&
+        ((field.hasTerrain("Icy") && hitsPhysical || field.hasTerrain("Snowy Mt")) &&
             defender.hasType("Ice") &&
             field.hasWeather("Hail"))) {
         dfMods.push(6144);

@@ -74,6 +74,7 @@ export function calculateSMSSSV(
     });
   }
   if (field.hasTerrain("Burning") && field.hasWeather("Snow")) field.weather = undefined;
+  if (field.hasTerrain("Icy") && move.named("Matcha Gotcha")) move.drain = [65, 100];
   checkAirLock(attacker, field);
   checkAirLock(defender, field);
   checkForecast(attacker, field.weather);
@@ -1031,6 +1032,8 @@ export function calculateSMSSSV(
       value * (type === "Ground" ? 1 : chart[type]!), 1);
   }
 
+  if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
+      gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
   if (typeEffectiveness === 0) {
     return result;
   }
@@ -3423,11 +3426,11 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Icy":
-      if (move.named("Scald", "Steam Eruption")) {
+      if (move.named("Hydro Steam", "Scald", "Steam Eruption")) {
         basePower *= 0.5;
       } else if (
         move.named(
-          "Splintered Stormshards",
+          "Burning Jealousy", "Magma Drift", "Raging Fury",
           "Eruption",
           "Fire Pledge",
           "Flame Burst",
@@ -3441,6 +3444,7 @@ function calculateBasePowerSMSS(
       ) {
         basePower *= 1.3;
       }
+      if (move.named("Bitter Malice", "Chilling Water")) basePower *= 1.5;
       if (move.hasType("Ice")) {
         basePower *= 1.5;
       } else if (move.hasType("Fire")) {
@@ -5273,7 +5277,7 @@ function calculateDfModsSMSS(
       defender.hasType("Fairy") &&
       !hitsPhysical) ||
     (field.hasTerrain("Desert") && defender.hasType("Ground")) ||
-    (field.hasTerrain("Icy", "Snowy Mt") &&
+    ((field.hasTerrain("Icy") && hitsPhysical || field.hasTerrain("Snowy Mt")) &&
       defender.hasType("Ice") &&
       field.hasWeather("Hail"))
   ) {
