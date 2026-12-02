@@ -296,9 +296,7 @@ export function checkSeedBoost(pokemon: Pokemon, field: Field) {
             pokemon.boosts.def = pokemon.hasAbility('Contrary')
                 ? Math.max(-6, pokemon.boosts.def - 1)
                 : Math.min(6, pokemon.boosts.def + 1);
-            pokemon.boosts.spd = pokemon.hasAbility('Contrary')
-                ? Math.max(-6, pokemon.boosts.spd - 1)
-                : Math.min(6, pokemon.boosts.spd + 1);
+            pokemon.ability = 'Clear Body' as typeof pokemon.ability;
         }
         else if (field.hasTerrain('Desert')) {
             pokemon.boosts.def = pokemon.hasAbility('Contrary')

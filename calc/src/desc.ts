@@ -568,7 +568,7 @@ export function getEndOfTurn(
   let damage = 0;
   const texts = [];
   if (field.defenderSide.isAquaRing) {
-    damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
+    damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water', 'Swamp') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');
   }
   if (field.hasTerrain('Burning', 'Infernal') && isGrounded(defender, field) && !defender.hasType('Fire') &&
@@ -581,7 +581,7 @@ export function getEndOfTurn(
     texts.push('Volcanic Field damage');
   }
 
-  if ((field.hasTerrain('Swamp') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Flower Garden 1', 'Flower Garden 2', 'Flower Garden 3', 'Flower Garden 4', 'Flower Garden 5') && defender.hasItem('Synthetic Seed'))) {
+  if ((field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Flower Garden 1', 'Flower Garden 2', 'Flower Garden 3', 'Flower Garden 4', 'Flower Garden 5') && defender.hasItem('Synthetic Seed'))) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Grassy', 'Water') ? 8 : 16));
     texts.push(damage + ' ' + defender.item + ' recovery in ' + field.terrain);
   }
@@ -602,7 +602,7 @@ export function getEndOfTurn(
           texts.push(damage + ' Stealth Rock damage in Wasteland');
       }
   }
-  else if ((field.hasTerrain('Misty', 'Swamp') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Underwater') && defender.hasAbility('Dry Skin', 'Water Abosrb') && isGrounded(defender, field)) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
+  else if ((field.hasTerrain('Misty') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Underwater') && defender.hasAbility('Dry Skin', 'Water Abosrb') && isGrounded(defender, field)) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
       (field.hasTerrain('Forest') && defender.hasAbility('Sap Sipper')) || (field.hasTerrain('Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2') && defender.hasAbility('Volt Absorb'))) {
       damage += Math.floor(defender.maxHP() / 16);
       if (defender.hasStatus('slp') && field.hasTerrain('Rainbow')) {
@@ -634,10 +634,6 @@ export function getEndOfTurn(
           damage *= 2;
       }
       texts.push(damage + ' Murkwater field damage');
-  }
-  else if (field.hasTerrain('Swamp') && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard')) {
-      damage -= Math.floor(defender.maxHP() / 16);
-      texts.push(damage + ' Swamp field damage while asleep');
   }
   else if (field.hasTerrain('Corrosive') && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard', 'Immunity', 'Poison Heal', 'Toxic Boost', 'Wonder Guard') && isGrounded(defender, field)) {
       damage -= Math.floor(defender.maxHP() / 16);
@@ -676,6 +672,16 @@ export function getEndOfTurn(
   if (field.hasTerrain('Water') && isGrounded(defender, field) && defender.hasAbility('Dry Skin', 'Water Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
     texts.push('Water Surface recovery');
+  }
+  if (field.hasTerrain('Swamp')) {
+    if (defender.hasAbility('Dry Skin')) {
+      damage += Math.floor(defender.maxHP() / 16);
+      texts.push('Swamp Dry Skin recovery');
+    }
+    if ((defender.hasStatus('slp') || defender.hasAbility('Comatose')) && !defender.hasAbility('Magic Guard')) {
+      damage -= Math.floor(defender.maxHP() / (field.defenderSide.isTrapped || TRAPPING.includes(move.name) ? 8 : 16));
+      texts.push('Swamp sleep damage');
+    }
   }
   if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
