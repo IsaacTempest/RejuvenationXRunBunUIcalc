@@ -35,7 +35,7 @@ export declare namespace State {
         gameType: I.GameType;
         weather?: I.Weather;
         terrain?: I.Terrain;
-        overlay?: 'Electric' | 'Grassy';
+        overlay?: 'Electric' | 'Grassy' | 'Misty';
         isMagicRoom?: boolean;
         isWonderRoom?: boolean;
         isGravity?: boolean;
@@ -66,6 +66,7 @@ export declare namespace State {
         isHelpingHand?: boolean;
         isFlowerGift?: boolean;
         isFriendGuard?: boolean;
+        isPastelVeil?: boolean;
         isAuroraVeil?: boolean;
         isBattery?: boolean;
         isPowerSpot?: boolean;

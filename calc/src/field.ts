@@ -5,7 +5,7 @@ export class Field implements State.Field {
   gameType: GameType;
   weather?: Weather;
   terrain?: Terrain;
-    overlay?: 'Electric' | 'Grassy';
+    overlay?: 'Electric' | 'Grassy' | 'Misty';
   isMagicRoom: boolean;
   isWonderRoom: boolean;
   isGravity: boolean;
@@ -91,6 +91,7 @@ export class Side implements State.Side {
   isHelpingHand: boolean;
   isFlowerGift: boolean;
   isFriendGuard: boolean;
+    isPastelVeil?: boolean;
   isAuroraVeil: boolean;
   isBattery: boolean;
   isPowerSpot: boolean;
@@ -113,6 +114,7 @@ export class Side implements State.Side {
     this.isHelpingHand = !!side.isHelpingHand;
     this.isFlowerGift = !!side.isFlowerGift;
     this.isFriendGuard = !!side.isFriendGuard;
+    this.isPastelVeil = !!side.isPastelVeil;
     this.isAuroraVeil = !!side.isAuroraVeil;
     this.isBattery = !!side.isBattery;
     this.isPowerSpot = !!side.isPowerSpot;

@@ -29,6 +29,11 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     if ((field.hasTerrain("Grassy") || field.overlay === "Grassy") &&
         (0, util_2.isGrounded)(attacker, field) && move.named("Grassy Glide"))
         move.priority = 1;
+    if (field.hasTerrain("Misty") && move.named("Explosion", "Mind Blown", "Self-Destruct")) {
+        return new result_1.Result(gen, attacker, defender, move, field, 0, {
+            attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain
+        });
+    }
     (0, util_2.checkAirLock)(attacker, field);
     (0, util_2.checkAirLock)(defender, field);
     (0, util_2.checkForecast)(attacker, field.weather);
@@ -237,6 +242,12 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     }
     if (field.hasTerrain("Ashen Beach") && move.named("Strength")) {
         type = "Fighting";
+    }
+    if (move.named("Terrain Pulse") && (0, util_2.isGrounded)(attacker, field)) {
+        if (field.overlay)
+            type = field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
+        else if (field.hasTerrain("Misty"))
+            type = "Fairy";
     }
     move.type = type;
     if (field.hasTerrain("Glitch")) {
@@ -2274,21 +2285,18 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             desc.moveType = move.type;
             break;
         case "Misty":
-            if (move.named("Explosion", "Mind blown", "Self-Destruct")) {
-                basePower *= 0;
-            }
-            else if (move.named("Dark Pulse", "Night Daze", "Shadow Ball")) {
+            if (move.named("Dark Pulse", "Night Daze", "Shadow Ball"))
                 basePower *= 0.5;
-            }
-            else if (move.named("Aura Sphere", "Dazzling Gleam", "Doom Desire", "Fairy Wind", "Icy Wind", "Magical Leaf", "Mist Ball", "Nature Power", "Moonblast", "Moongeist Beam", "Mystical Fire", "Sylver Wind", "Steam Eruption")) {
+            if (move.named("Aura Sphere", "Clear Smog", "Doom Desire", "Hydro Steam", "Icy Wind", "Magical Leaf", "Mist Ball", "Nature Power", "Moongeist Beam", "Mystical Fire", "Silver Wind", "Smog", "Springtide Storm", "Steam Eruption", "Strange Steam"))
                 basePower *= 1.5;
-            }
-            else if (move.named("Acid Downpour")) {
-                basePower *= 1.3;
-            }
-            if (move.hasType("Dragon")) {
+            if (move.hasType("Fairy"))
+                basePower *= 1.5;
+            if (move.hasType("Dragon"))
                 basePower *= 0.5;
-            }
+            if (move.named("Misty Explosion") && (0, util_2.isGrounded)(attacker, field))
+                basePower *= 1.5;
+            if (move.named("Acid Downpour", "Bleakwind Storm", "Gust", "Hurricane", "Razor Wind", "Supersonic Skystrike", "Twister"))
+                basePower *= 1.3;
             desc.moveBP = basePower;
             desc.terrain = field.terrain;
             desc.moveType = move.type;
@@ -2894,6 +2902,12 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
 }
 function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePower, hasAteAbilityTypeChange, turnOrder) {
     var bpMods = [];
+    if (field.overlay === "Misty" && !field.hasTerrain("Misty")) {
+        if (move.hasType("Fairy"))
+            bpMods.push(5325);
+        if (move.hasType("Dragon"))
+            bpMods.push(2048);
+    }
     if (field.overlay === "Grassy" && !field.hasTerrain("Grassy")) {
         if ((0, util_2.isGrounded)(attacker, field) && move.hasType("Grass"))
             bpMods.push(5325);
@@ -3411,7 +3425,7 @@ function calculateDfModsSMSS(gen, attacker, defender, move, field, desc, isCriti
     }
     if ((field.hasTerrain("Misty") &&
         defender.hasType("Fairy") &&
-        move.category === "Special") ||
+        !hitsPhysical) ||
         (field.hasTerrain("Desert") && defender.hasType("Ground")) ||
         (field.hasTerrain("Icy", "Snowy Mt") &&
             defender.hasType("Ice") &&
@@ -3496,6 +3510,9 @@ function calculateFinalModsSMSS(gen, attacker, defender, move, field, desc, isCr
         isCritical = false;
     }
     var finalMods = [];
+    if (field.hasTerrain("Misty") && move.hasType("Poison") &&
+        (defender.hasAbility("Pastel Veil") || field.defenderSide.isPastelVeil))
+        finalMods.push(2048);
     if ((attacker.hasAbility("Queenly Majesty") &&
         field.hasTerrain("Chess Board", "Fairy Tale")) ||
         (field.hasTerrain("Starlight", "New World") &&
