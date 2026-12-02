@@ -53,6 +53,18 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ) {
+  if (field.hasTerrain("Dimensional")) {
+    if (!field.hasWeather("Shadow Sky")) field.weather = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Dark Pulse", {isCrit: move.isCrit});
+    if (move.named("Rage")) {move.bp = 60; move.type = "Dark"; move.category = "Physical";}
+    for (const [pokemon, side] of [[attacker, field.attackerSide], [defender, field.defenderSide]] as const) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Dark"];
+      if (pokemon.hasAbility("Download") && side.fieldType) pokemon.types = [side.fieldType];
+    }
+    if (move.named("Bounce", "Dig", "Dive", "Fly")) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: move.name + " (user faints)", terrain: field.terrain,
+    });
+  }
   if (field.hasTerrain("Frozen Dimensional")) {
     if (move.named("Nature Power")) move = new Move(gen, "Ice Beam", {isCrit: move.isCrit});
     if (move.named("Rage")) { move.bp = 60; move.type = "Dark"; move.category = "Physical"; }
@@ -412,6 +424,7 @@ export function calculateSMSSSV(
   if (move.named("Terrain Pulse") && isGrounded(attacker, field)) {
     if (field.overlay) type = field.overlay === "Psychic" ? "Psychic" : field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
+    else if (field.hasTerrain("Dimensional")) type = "Dark";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
   }
@@ -467,6 +480,7 @@ export function calculateSMSSSV(
       )
     : 1;
   var typeEffectiveness = type1Effectiveness * type2Effectiveness;
+  if (move.hasType("Shadow")) typeEffectiveness = Math.min(2, typeEffectiveness);
   if (
     typeEffectiveness === 0 &&
     (move.named("Thousand Arrows") ||
@@ -1075,6 +1089,7 @@ export function calculateSMSSSV(
       typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
     }
   }
+  if (field.hasTerrain("Dimensional", "Frozen Dimensional", "Infernal", "Deux Finalis") && defender.hasItem("Soul Dew") && defender.named("Latios", "Latias", "Latios-Mega", "Latias-Mega") && move.hasType("Dark", "Ghost")) typeEffectiveness *= 0.5;
   if (typeEffectiveness === 0) {
     return result;
   }
@@ -1169,7 +1184,7 @@ export function calculateSMSSSV(
     result.damage = lostHP;
     return result;
   }
-  var fixedDamage = field.hasTerrain("Frozen Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
+  var fixedDamage = field.hasTerrain("Frozen Dimensional", "Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
   if (fixedDamage) {
     if (attacker.hasAbility("Parental Bond")) {
       result.damage = [fixedDamage, fixedDamage];
@@ -4248,7 +4263,7 @@ function calculateBasePowerSMSS(
       break;
     // UI: Dimensional Field | Internal: Dimensional
     case "Dimensional":
-      if (move.hasType("Dark")) {
+      if (move.hasType("Dark", "Shadow")) {
         basePower *= 1.5;
       } else if (move.hasType("Ghost")) {
         basePower *= 1.2;
@@ -4856,6 +4871,7 @@ function calculateBPModsSMSS(
     bpMods.push(5120);
     desc.defenderAbility = defender.ability;
   }
+  if (field.hasTerrain("Dimensional", "Frozen Dimensional", "Infernal", "Deux Finalis") && attacker.hasItem("Soul Dew") && attacker.named("Latios", "Latias", "Latios-Mega", "Latias-Mega") && move.hasType("Dark")) bpMods.push(6144);
   if (attacker.hasItem("".concat(move.type, " Gem"))) {
     bpMods.push(5325);
     desc.attackerItem = attacker.item;
@@ -5261,6 +5277,7 @@ function calculateDfModsSMSS(
     hitsPhysical = false;
   }
   var dfMods = [];
+  if (field.hasTerrain("Dimensional") && defender.hasType("Ghost")) dfMods.push(6144);
   if (defender.hasAbility("Quark Drive") &&
       (field.hasTerrain("Electric") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
       getMostProficientStat(defender, gen) === (hitsPhysical ? "def" : "spd")) {
@@ -5544,7 +5561,9 @@ function calculateFinalModsSMSS(
     }
   }
   if (defender.hasAbility("Shadow Shield")) {
-    if (field.hasTerrain("New World")) {
+    if (field.hasTerrain("Dimensional")) {
+      finalMods.push(2048);
+    } else if (field.hasTerrain("New World")) {
       finalMods.push(3072);
       if (defender.curHP() === defender.maxHP() && !field.defenderSide.isSR &&
           (!field.defenderSide.spikes || !isGrounded(defender, field)) &&

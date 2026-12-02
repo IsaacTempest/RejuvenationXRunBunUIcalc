@@ -551,6 +551,15 @@ export function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
+  if (field.hasTerrain('Dimensional') && field.defenderSide.isHealBlocked && !defender.hasAbility('Magic Guard')) {
+    damage -= Math.floor(defender.maxHP() / 16); texts.push('Heal Block');
+  }
+  if (field.hasTerrain('Dimensional') && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard')) {
+    damage -= Math.floor(defender.maxHP() / 16); texts.push('corrupted dreams');
+  }
+  if (field.hasWeather('Shadow Sky') && !defender.hasType('Shadow') && !defender.hasAbility('Magic Guard')) {
+    damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Dimensional', 'Frozen Dimensional') ? 8 : 16)); texts.push('Shadow Sky');
+  }
   if (attacker.hasAbility('World of Nightmares') && !defender.hasAbility('Magic Guard')) {
     damage -= Math.floor(defender.maxHP() * (field.defenderSide.nightmareTurns || 1) / (field.hasTerrain('New World') ? 16 : 32));
     texts.push('World of Nightmares (selected turn)');

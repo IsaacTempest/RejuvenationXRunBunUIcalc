@@ -76,6 +76,7 @@ export namespace State {
     fieldType?: I.TypeName;
     isAquaRing?: boolean;
     isTarShot?: boolean;
+    isHealBlocked?: boolean;
     isAuroraVeil?: boolean;
     isBattery?: boolean;
     isPowerSpot?: boolean;

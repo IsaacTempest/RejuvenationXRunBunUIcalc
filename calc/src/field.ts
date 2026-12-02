@@ -97,6 +97,7 @@ export class Side implements State.Side {
     fieldType?: TypeName;
     isAquaRing?: boolean;
     isTarShot?: boolean;
+    isHealBlocked?: boolean;
   isAuroraVeil: boolean;
   isBattery: boolean;
   isPowerSpot: boolean;
@@ -125,6 +126,7 @@ export class Side implements State.Side {
     this.fieldType = side.fieldType;
     this.isAquaRing = !!side.isAquaRing;
     this.isTarShot = !!side.isTarShot;
+    this.isHealBlocked = !!side.isHealBlocked;
     this.isAuroraVeil = !!side.isAuroraVeil;
     this.isBattery = !!side.isBattery;
     this.isPowerSpot = !!side.isPowerSpot;
