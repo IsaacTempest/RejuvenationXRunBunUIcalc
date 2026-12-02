@@ -41,6 +41,8 @@ export declare class Side implements State.Side {
     isFlowerGift: boolean;
     isFriendGuard: boolean;
     isPastelVeil?: boolean;
+    isAquaRing?: boolean;
+    isTarShot?: boolean;
     isAuroraVeil: boolean;
     isBattery: boolean;
     isPowerSpot: boolean;

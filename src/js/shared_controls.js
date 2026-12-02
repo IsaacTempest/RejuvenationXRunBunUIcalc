@@ -1025,7 +1025,9 @@ function createField() {
 
 	var createSide = function (i) {
 		return new calc.Side({
-			isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),
+			isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
+            isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
+            isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),
             spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],
 			vinelash: vinelash[i], wildfire: wildfire[i], cannonade: cannonade[i], volcalith: volcalith[i],
 			isReflect: isReflect[i], isLightScreen: isLightScreen[i],

@@ -558,7 +558,7 @@ function getHazards(gen: Generation, defender: Pokemon, defenderSide: Side, fiel
   return {damage, texts};
 }
 
-function getEndOfTurn(
+export function getEndOfTurn(
   gen: Generation,
   attacker: Pokemon,
   defender: Pokemon,
@@ -567,6 +567,20 @@ function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
+  if (field.defenderSide.isAquaRing) {
+    damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty') ? 8 : 16));
+    texts.push('Aqua Ring recovery');
+  }
+  if (field.hasTerrain('Burning') && isGrounded(defender, field) && !defender.hasType('Fire') &&
+      !field.defenderSide.isAquaRing && !defender.hasAbility('Magic Guard', 'Flame Body', 'Flare Boost',
+        'Flash Fire', 'Heatproof', 'Magma Armor', 'Water Bubble', 'Water Veil', 'Well-Baked Body')) {
+    const chart = gen.types.get(toID('Fire'))!.effectiveness;
+    const effectiveness = defender.types.reduce((value, type) => value * chart[type]!, 1);
+    const multiplier = field.defenderSide.isTarShot || defender.hasAbility('Fluffy', 'Grass Pelt', 'Ice Body', 'Leaf Guard') ? 2 : 1;
+    damage -= Math.floor(defender.maxHP() * effectiveness * multiplier / 8);
+    texts.push('Volcanic Field damage');
+  }
+
   if ((field.hasTerrain('Swamp') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Flower Garden 1', 'Flower Garden 2', 'Flower Garden 3', 'Flower Garden 4', 'Flower Garden 5') && defender.hasItem('Synthetic Seed'))) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Grassy') ? 8 : 16));
     texts.push(damage + ' ' + defender.item + ' recovery in ' + field.terrain);
@@ -597,16 +611,6 @@ function getEndOfTurn(
       else {
           texts.push(damage + ' ' + defender.ability + ' in ' + field.terrain);
       }
-  }
-  else if (field.hasTerrain('Burning') && isGrounded(defender, field) && !defender.hasType('Fire') && !defender.hasAbility('Flame Body', 'Flare Boost', 'Flash Fire', 'Heatproof', 'Magma Armor', 'Water Bubble', 'Water Veil')) {
-      var fireType = gen.types.get(toID('fire'))!;
-      var effectiveness = fireType.effectiveness[defender.types[0]]! * (defender.types[1] ? fireType.effectiveness[defender.types[1]] : 1)!;
-      
-      damage -= Math.floor((effectiveness * defender.maxHP()) / 8);
-      if (defender.hasAbility('Fluffy', 'Grass Pelt', 'Ice Body')) {
-          damage *= 2;
-      }
-      texts.push(damage + ' damage in ' + field.terrain);
   }
   else if (field.hasTerrain('Underwater') && defender.hasType('Fire', 'Ground', 'Rock') && !defender.hasAbility('Magic Guard', 'Swift Swim')) {
       var waterType = gen.types.get(toID('water'))!;

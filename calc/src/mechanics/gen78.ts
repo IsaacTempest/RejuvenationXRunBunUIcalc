@@ -73,6 +73,7 @@ export function calculateSMSSSV(
       attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
     });
   }
+  if (field.hasTerrain("Burning") && field.hasWeather("Snow")) field.weather = undefined;
   checkAirLock(attacker, field);
   checkAirLock(defender, field);
   checkForecast(attacker, field.weather);
@@ -517,26 +518,15 @@ export function calculateSMSSSV(
       }
       break;
     case "Burning":
+      if (move.named("Smog", "Clear Smog", "Rock Slide", "Smack Down", "Thousand Arrows")) {
+        const fire = gen.types.get(toID("Fire"))!.effectiveness;
+        typeEffectiveness *= defender.types.reduce((value, t) => value * fire[t]!, 1);
+      }
+      break;
     case "New World":
     case "Dragon's Den":
       addedType = gen.types.get(toID("fire"));
       if (move.named("Doom Desire") && field.hasTerrain("New World")) {
-        typeEffectiveness =
-          moveType *
-          addedType!.effectiveness[defender.types[0]]! *
-          (defender.types[1]
-            ? addedType!.effectiveness[defender.types[1]]!
-            : 1);
-        if (
-          defender.hasAbility("Flash Fire") ||
-          field.hasWeather("Heavy Rain")
-        ) {
-          typeEffectiveness *= 0;
-        }
-      } else if (
-        move.named("Smack Down", "Thousand Arrows", "Clear Smog", "Smog") &&
-        field.hasTerrain("Burning")
-      ) {
         typeEffectiveness =
           moveType *
           addedType!.effectiveness[defender.types[0]]! *
@@ -2830,9 +2820,6 @@ function calculateBasePowerSMSS(
         }
       else if (
         move.named(
-          "Blizzard",
-          "Subzero Slammer",
-          "Splintered Stormshards",
           "Gust",
           "Hurricane",
           "Muddy Water",
@@ -2847,7 +2834,6 @@ function calculateBasePowerSMSS(
           "Continental Crush",
           "Hydro Vortex",
           "Oceanic Operetta",
-          "Splintered Stormshards",
           "Supersonic Skystrike"
         )
       ) {

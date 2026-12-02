@@ -34,6 +34,8 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain
         });
     }
+    if (field.hasTerrain("Burning") && field.hasWeather("Snow"))
+        field.weather = undefined;
     (0, util_2.checkAirLock)(attacker, field);
     (0, util_2.checkAirLock)(defender, field);
     (0, util_2.checkForecast)(attacker, field.weather);
@@ -358,23 +360,15 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
             }
             break;
         case "Burning":
+            if (move.named("Smog", "Clear Smog", "Rock Slide", "Smack Down", "Thousand Arrows")) {
+                var fire_1 = gen.types.get((0, util_1.toID)("Fire")).effectiveness;
+                typeEffectiveness *= defender.types.reduce(function (value, t) { return value * fire_1[t]; }, 1);
+            }
+            break;
         case "New World":
         case "Dragon's Den":
             addedType = gen.types.get((0, util_1.toID)("fire"));
             if (move.named("Doom Desire") && field.hasTerrain("New World")) {
-                typeEffectiveness =
-                    moveType *
-                        addedType.effectiveness[defender.types[0]] *
-                        (defender.types[1]
-                            ? addedType.effectiveness[defender.types[1]]
-                            : 1);
-                if (defender.hasAbility("Flash Fire") ||
-                    field.hasWeather("Heavy Rain")) {
-                    typeEffectiveness *= 0;
-                }
-            }
-            else if (move.named("Smack Down", "Thousand Arrows", "Clear Smog", "Smog") &&
-                field.hasTerrain("Burning")) {
                 typeEffectiveness =
                     moveType *
                         addedType.effectiveness[defender.types[0]] *
@@ -1911,7 +1905,7 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             else if (move.named("Rock Slide", "Smack Down", "Thousand Arrows", "Infernal Parade")) {
                 basePower *= 1.5;
             }
-            else if (move.named("Blizzard", "Subzero Slammer", "Splintered Stormshards", "Gust", "Hurricane", "Muddy Water", "Razor Wind", "Sand Tomb", "Sludge Wave", "Sparkling Aria", "Surf", "Twister", "Water Pledge", "Water Spout", "Continental Crush", "Hydro Vortex", "Oceanic Operetta", "Splintered Stormshards", "Supersonic Skystrike")) {
+            else if (move.named("Gust", "Hurricane", "Muddy Water", "Razor Wind", "Sand Tomb", "Sludge Wave", "Sparkling Aria", "Surf", "Twister", "Water Pledge", "Water Spout", "Continental Crush", "Hydro Vortex", "Oceanic Operetta", "Supersonic Skystrike")) {
                 basePower *= 1.3;
             }
             if (move.hasType("Fire") && (0, util_2.isGrounded)(attacker, field)) {

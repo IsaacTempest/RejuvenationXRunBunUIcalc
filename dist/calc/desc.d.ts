@@ -65,3 +65,7 @@ export declare function getKOChance(gen: Generation, attacker: Pokemon, defender
     text: string;
     chance?: undefined;
 };
+export declare function getEndOfTurn(gen: Generation, attacker: Pokemon, defender: Pokemon, move: Move, field: Field): {
+    damage: number;
+    texts: string[];
+};
