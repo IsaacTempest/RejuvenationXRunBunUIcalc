@@ -27,6 +27,9 @@ describe('v14 Misty Terrain', function () {
         expect(hit('Terrain Pulse').move.type).toBe('Fairy');
         expect(hit('Nature Power').move.type).toBe('Psychic');
     });
+    test('Misty Explosion applies its inherent bonus once', function () {
+        expect(hit('Misty Explosion').rawDesc.moveBP).toBe(225);
+    });
     test('all three explosions fail', function () {
         var e_1, _a;
         try {

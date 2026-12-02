@@ -3506,7 +3506,6 @@ function calculateBasePowerSMSS(
           "Silver Wind", "Smog", "Springtide Storm", "Steam Eruption", "Strange Steam")) basePower *= 1.5;
       if (move.hasType("Fairy")) basePower *= 1.5;
       if (move.hasType("Dragon")) basePower *= 0.5;
-      if (move.named("Misty Explosion") && isGrounded(attacker, field)) basePower *= 1.5;
       if (move.named("Acid Downpour", "Bleakwind Storm", "Gust", "Hurricane", "Razor Wind",
           "Supersonic Skystrike", "Twister")) basePower *= 1.3;
       desc.moveBP = basePower;

@@ -11,6 +11,9 @@ describe('v14 Misty Terrain', () => {
     expect(hit('Terrain Pulse').move.type).toBe('Fairy');
     expect(hit('Nature Power').move.type).toBe('Psychic');
   });
+  test('Misty Explosion applies its inherent bonus once', () => {
+    expect(hit('Misty Explosion').rawDesc.moveBP).toBe(225);
+  });
   test('all three explosions fail', () => {
     for (const move of ['Explosion', 'Self-Destruct', 'Mind Blown']) expect(hit(move).range()).toEqual([0, 0]);
   });

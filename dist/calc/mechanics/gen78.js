@@ -2294,8 +2294,6 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
                 basePower *= 1.5;
             if (move.hasType("Dragon"))
                 basePower *= 0.5;
-            if (move.named("Misty Explosion") && (0, util_2.isGrounded)(attacker, field))
-                basePower *= 1.5;
             if (move.named("Acid Downpour", "Bleakwind Storm", "Gust", "Hurricane", "Razor Wind", "Supersonic Skystrike", "Twister"))
                 basePower *= 1.3;
             desc.moveBP = basePower;
