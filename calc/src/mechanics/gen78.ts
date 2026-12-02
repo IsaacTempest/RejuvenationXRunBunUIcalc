@@ -195,8 +195,8 @@ export function calculateSMSSSV(
     (move.isCrit ||
       (attacker.hasAbility("Merciless") &&
         (defender.hasStatus("psn", "tox") ||
+          (field.hasTerrain("Corrosive") && isGrounded(attacker, field)) ||
           field.hasTerrain(
-            "Corrosive",
             "Corrosive Mist",
             "Murkwater",
             "Wasteland"
@@ -611,7 +611,7 @@ export function calculateSMSSSV(
       addedType = gen.types.get(toID("poison"))!;
       if (
         (move.named(
-          "Mud Bomb",
+          "Apple Acid", "Mud Bomb",
           "Mud Shot",
           "Mud-Slap",
           "Muddy Water",
@@ -2970,11 +2970,11 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Corrosive":
-      if (move.named("Acid", "Acid Spray", "Nature Power")) {
+      if (move.named("Acid", "Acid Spray", "Snap Trap", "Nature Power")) {
         basePower *= 2;
       } else if (
         move.named(
-          "Mud Bomb",
+          "Apple Acid", "Mud Bomb",
           "Mud Shot",
           "Mud-Slap",
           "Muddy Water",
@@ -2984,7 +2984,7 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (move.named("Seed Flare", "Splintered Stormshards")) {
+      } else if (move.named("Seed Flare")) {
         basePower *= 1.3;
       }
       desc.moveBP = basePower;
@@ -4687,7 +4687,7 @@ function calculateBPModsSMSS(
   if (
     (move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
     (move.named("Brine") && defender.curHP() <= defender.maxHP() / 2) ||
-    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist"))) ||
+    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive", "Corrosive Mist"))) ||
     (move.named("Venoshock") &&
       (defender.hasStatus("psn", "tox") ||
         field.hasTerrain(
@@ -4738,7 +4738,8 @@ function calculateBPModsSMSS(
       move.category === "Special") ||
     (attacker.hasAbility("Toxic Boost") &&
       (attacker.hasStatus("psn", "tox") ||
-        field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater", "Wasteland")) &&
+        (field.hasTerrain("Corrosive") && isGrounded(attacker, field)) ||
+        field.hasTerrain("Corrosive Mist", "Murkwater", "Wasteland")) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Mega Launcher") && move.flags.pulse) ||
     (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||

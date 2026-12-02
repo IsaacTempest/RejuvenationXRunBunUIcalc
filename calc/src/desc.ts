@@ -450,6 +450,13 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
   if (defender.hasItem('Heavy-Duty Boots')) {
     return {damage, texts};
   }
+  if (field.hasTerrain('Corrosive') && isGrounded(defender, field) &&
+      !defender.hasType('Poison', 'Steel') &&
+      !defender.hasAbility('Immunity', 'Magic Guard', 'Pastel Veil', 'Poison Heal', 'Toxic Boost', 'Wonder Guard')) {
+    const chart = gen.types.get(toID('Poison'))!.effectiveness;
+    damage += Math.floor(defender.maxHP() * defender.types.reduce((v, t) => v * chart[t]!, 1) / 4);
+    texts.push('Corrosive entry damage');
+  }
   if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
     var rockType = gen.types.get(toID(field.hasTerrain('Infernal') ? 'Fire' : 'Rock'))!;
     var effectiveness = rockType.effectiveness[defender.types[0]]! *
@@ -635,14 +642,6 @@ export function getEndOfTurn(
       }
       texts.push(damage + ' Murkwater field damage');
   }
-  else if (field.hasTerrain('Corrosive') && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard', 'Immunity', 'Poison Heal', 'Toxic Boost', 'Wonder Guard') && isGrounded(defender, field)) {
-      damage -= Math.floor(defender.maxHP() / 16);
-      texts.push(damage + ' Corrosive field damage while asleep');
-  }
-  else if (defender.hasAbility('Grass Pelt') && field.hasTerrain('Corrosive') && !defender.hasType('Poison', 'Steel')) {
-      damage -= Math.floor(defender.maxHP() / 8);
-      texts.push(damage + ' Corrosive field damage to pokemon with ' + defender.ability);
-  }
   else if ((field.hasTerrain('Desert') && defender.hasAbility('Dry Skin') && !field.hasWeather('Harsh Sunshine', 'Heavy Rain', 'Rain'))) {
       if (field.hasWeather('Sun', 'Harsh Sunshine') && field.hasTerrain('Corrosive Mist')) {
           damage -= Math.floor(defender.maxHP() / 4);
@@ -686,6 +685,19 @@ export function getEndOfTurn(
   if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
     texts.push('Volt Absorb recovery');
+  }
+  if (field.hasTerrain('Corrosive')) {
+    if (isGrounded(defender, field) && defender.hasStatus('slp') &&
+        !defender.hasType('Poison', 'Steel') &&
+        !defender.hasAbility('Magic Guard', 'Immunity', 'Pastel Veil', 'Poison Heal', 'Toxic Boost', 'Wonder Guard')) {
+      damage -= Math.floor(defender.maxHP() / 16); texts.push('Corrosive sleep damage');
+    }
+    if (defender.hasAbility('Grass Pelt')) {
+      damage -= Math.floor(defender.maxHP() / 8); texts.push('withering Grass Pelt');
+    }
+    if (isGrounded(defender, field) && defender.hasAbility('Poison Heal')) {
+      damage += Math.floor(defender.maxHP() / 16); texts.push('Corrosive recovery');
+    }
   }
   if (field.hasWeather('Sun', 'Harsh Sunshine')) {
     if (defender.hasAbility('Dry Skin', 'Solar Power')) {
@@ -782,9 +794,9 @@ export function getEndOfTurn(
     }
   }
 
-  if (defender.hasStatus('psn')) {
+  if (defender.hasStatus('psn') && !(field.hasTerrain('Corrosive') && isGrounded(defender, field) && defender.hasAbility('Poison Heal'))) {
     if (defender.hasAbility('Poison Heal')) {
-      if (field.hasTerrain('Corrosive') || (field.hasTerrain('Wasteland', 'Murkwater') && isGrounded(defender, field))) {
+      if (field.hasTerrain('Wasteland', 'Murkwater') && isGrounded(defender, field)) {
           damage += Math.floor(defender.maxHP() / 4);
       }
       else {
@@ -795,7 +807,7 @@ export function getEndOfTurn(
       damage -= Math.floor(defender.maxHP() / (gen.num === 1 ? 16 : 8));
       texts.push('poison damage');
     }
-  } else if (defender.hasStatus('tox')) {
+  } else if (defender.hasStatus('tox') && !(field.hasTerrain('Corrosive') && isGrounded(defender, field) && defender.hasAbility('Poison Heal'))) {
     if (defender.hasAbility('Poison Heal')) {
       damage += Math.floor(defender.maxHP() / 8);
       texts.push('Poison Heal');
