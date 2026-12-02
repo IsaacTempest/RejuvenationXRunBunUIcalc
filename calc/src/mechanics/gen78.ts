@@ -71,6 +71,10 @@ export function calculateSMSSSV(
     if (field.hasWeather("Rain", "Heavy Rain", "Hail")) field.weather = undefined;
     if (attacker.hasAbility("Flash Fire")) attacker.abilityOn = true;
   }
+  if (field.hasTerrain("Water")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
+    if (move.named("Wave Crash")) move.recoil = [1, 4];
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -389,6 +393,8 @@ export function calculateSMSSSV(
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   move.type = type;
+  if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
+
   if (field.hasTerrain("Glitch")) {
     if (
       move.hasType(
@@ -4207,29 +4213,8 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Water":
-      if (
-        move.named(
-          "Dive",
-          "Muddy Water",
-          "Surf",
-          "Whirlpool",
-          "Nature Power",
-          "Hydro Vortex"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Dive",
-          "Blizzard",
-          "Glaciate",
-          "Subzero Slammer",
-          "Acid Downpour"
-        )
-      ) {
-        basePower *= 1.3;
-      }
+      if (move.named("Dive", "Whirlpool", "Hydro Vortex", "Muddy Water", "Octazooka", "Origin Pulse", "Surf", "Sludge Wave", "Triple Dive")) basePower *= 1.2;
+      if (move.named("Anchor Shot", "Dive", "Grav Apple", "Triple Dive", "Blizzard", "Glaciate", "Subzero Slammer", "Acid Downpour")) basePower *= 1.3;
       if (move.hasType("Ground")) {
         basePower *= 0;
       } else if (
@@ -4682,6 +4667,9 @@ function calculateBPModsSMSS(
   turnOrder: string
 ): number[] {
   var bpMods = [];
+  if (field.hasTerrain("Water") && attacker.hasAbility("Propeller Tail") &&
+      (gen.moves.get(toID(move.originalName))?.priority || 0) > 0) bpMods.push(6144);
+
   if (field.overlay === "Misty" && !field.hasTerrain("Misty")) {
     if (move.hasType("Fairy")) bpMods.push(5325);
     if (move.hasType("Dragon")) bpMods.push(2048);
@@ -5080,7 +5068,7 @@ function calculateAtModsSMSS(
       field.hasTerrain("Burning", "Infernal") &&
       move.hasType("Fire")) ||
     (attacker.hasAbility("Torrent") &&
-      field.hasTerrain("Water", "Underwater") &&
+      (field.hasTerrain("Underwater") || field.hasTerrain("Water") && isGrounded(attacker, field)) &&
       move.hasType("Water")) ||
     (move.category === "Special" &&
       (attacker.abilityOn || field.hasTerrain("Electric")) &&

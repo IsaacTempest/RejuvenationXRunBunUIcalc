@@ -1,5 +1,5 @@
 import { Generation, Weather, Terrain, TypeName } from './data/interface';
-import { Field } from './field';
+import { Field, Side } from './field';
 import { Move } from './move';
 import { Pokemon } from './pokemon';
 import { Damage } from './result';
@@ -64,6 +64,10 @@ export declare function getKOChance(gen: Generation, attacker: Pokemon, defender
     n: number;
     text: string;
     chance?: undefined;
+};
+export declare function getHazards(gen: Generation, defender: Pokemon, defenderSide: Side, field: Field): {
+    damage: number;
+    texts: string[];
 };
 export declare function getEndOfTurn(gen: Generation, attacker: Pokemon, defender: Pokemon, move: Move, field: Field): {
     damage: number;

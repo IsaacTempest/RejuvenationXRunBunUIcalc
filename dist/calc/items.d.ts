@@ -4,7 +4,7 @@ export declare const SEED_BOOSTED_STAT: {
 };
 export declare function getItemBoostType(item: string | undefined): "Normal" | "Fighting" | "Flying" | "Poison" | "Ground" | "Rock" | "Bug" | "Ghost" | "Steel" | "Fire" | "Water" | "Grass" | "Electric" | "Psychic" | "Ice" | "Dragon" | "Dark" | "Fairy" | undefined;
 export declare function getBerryResistType(berry: string | undefined): "Normal" | "Fighting" | "Flying" | "Poison" | "Ground" | "Rock" | "Bug" | "Ghost" | "Steel" | "Fire" | "Water" | "Grass" | "Electric" | "Psychic" | "Ice" | "Dragon" | "Dark" | "Fairy" | undefined;
-export declare function getFlingPower(item?: string): 0 | 10 | 100 | 50 | 20 | 85 | 60 | 40 | 80 | 130 | 110 | 95 | 90 | 70 | 30;
+export declare function getFlingPower(item?: string): 0 | 100 | 50 | 40 | 85 | 20 | 60 | 110 | 90 | 130 | 80 | 70 | 95 | 10 | 30;
 export declare function getNaturalGift(gen: Generation, item: string): {
     t: TypeName;
     p: number;

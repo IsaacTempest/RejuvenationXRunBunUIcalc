@@ -61,6 +61,12 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
         if (attacker.hasAbility("Flash Fire"))
             attacker.abilityOn = true;
     }
+    if (field.hasTerrain("Water")) {
+        if (move.named("Nature Power"))
+            move = new move_1.Move(gen, "Whirlpool", { isCrit: move.isCrit });
+        if (move.named("Wave Crash"))
+            move.recoil = [1, 4];
+    }
     if (field.hasTerrain("Underwater"))
         field.overlay = undefined;
     if (field.hasTerrain("Electric")) {
@@ -320,6 +326,8 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
     if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && (0, util_2.isGrounded)(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds")))
         type = "Flying";
     move.type = type;
+    if (field.hasTerrain("Water") && move.hasType("Ground"))
+        return result;
     if (field.hasTerrain("Glitch")) {
         if (move.hasType("Normal", "Fighting", "Ghost", "Poison", "Bug", "Flying", "Ground", "Rock")) {
             move.category = "Physical";
@@ -2715,12 +2723,10 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             desc.moveType = move.type;
             break;
         case "Water":
-            if (move.named("Dive", "Muddy Water", "Surf", "Whirlpool", "Nature Power", "Hydro Vortex")) {
-                basePower *= 1.5;
-            }
-            else if (move.named("Splintered Stormshards", "Dive", "Blizzard", "Glaciate", "Subzero Slammer", "Acid Downpour")) {
+            if (move.named("Dive", "Whirlpool", "Hydro Vortex", "Muddy Water", "Octazooka", "Origin Pulse", "Surf", "Sludge Wave", "Triple Dive"))
+                basePower *= 1.2;
+            if (move.named("Anchor Shot", "Dive", "Grav Apple", "Triple Dive", "Blizzard", "Glaciate", "Subzero Slammer", "Acid Downpour"))
                 basePower *= 1.3;
-            }
             if (move.hasType("Ground")) {
                 basePower *= 0;
             }
@@ -3005,7 +3011,11 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
     return basePower;
 }
 function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePower, hasAteAbilityTypeChange, turnOrder) {
+    var _d;
     var bpMods = [];
+    if (field.hasTerrain("Water") && attacker.hasAbility("Propeller Tail") &&
+        (((_d = gen.moves.get((0, util_1.toID)(move.originalName))) === null || _d === void 0 ? void 0 : _d.priority) || 0) > 0)
+        bpMods.push(6144);
     if (field.overlay === "Misty" && !field.hasTerrain("Misty")) {
         if (move.hasType("Fairy"))
             bpMods.push(5325);
@@ -3343,7 +3353,7 @@ function calculateAtModsSMSS(gen, attacker, defender, move, field, desc) {
             field.hasTerrain("Burning", "Infernal") &&
             move.hasType("Fire")) ||
         (attacker.hasAbility("Torrent") &&
-            field.hasTerrain("Water", "Underwater") &&
+            (field.hasTerrain("Underwater") || field.hasTerrain("Water") && (0, util_2.isGrounded)(attacker, field)) &&
             move.hasType("Water")) ||
         (move.category === "Special" &&
             (attacker.abilityOn || field.hasTerrain("Electric")) &&
