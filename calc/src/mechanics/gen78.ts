@@ -60,6 +60,12 @@ export function calculateSMSSSV(
       if (pokemon.hasAbility("Blaze", "Flame Body", "Flare Boost", "Flash Fire", "Magma Armor", "Solar Power")) pokemon.ability = "" as AbilityName;
     }
   }
+  if (field.hasTerrain("Sky")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Sky Attack", {isCrit: move.isCrit});
+    if (move.named("Bulldoze", "Dig", "Earthquake", "Magnitude")) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
+    });
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -375,6 +381,7 @@ export function calculateSMSSSV(
     else if (field.hasTerrain("Misty")) type = "Fairy";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
   }
+  if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   move.type = type;
   if (field.hasTerrain("Glitch")) {
     if (
@@ -398,7 +405,7 @@ export function calculateSMSSSV(
     (attacker.hasAbility("Triage") && move.drain) ||
     (attacker.hasAbility("Gale Wings") &&
       move.hasType("Flying") &&
-      attacker.curHP() === attacker.maxHP())
+      (attacker.curHP() === attacker.maxHP() || field.hasTerrain("Sky")))
   ) {
     move.priority = 1;
     desc.attackerAbility = attacker.ability;
@@ -1049,6 +1056,20 @@ export function calculateSMSSSV(
   if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
   if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return result;
+  if (field.hasTerrain("Sky")) {
+    if (move.named("Bonemerang") || attacker.hasAbility("Long Reach")) {
+      typeEffectiveness = defender.types.reduce((value, t) => value * (t === "Flying" ? 2 :
+        getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity)), 1);
+    }
+    if (move.named("Dive", "Twister")) {
+      const chart = gen.types.get(toID("Flying"))!.effectiveness;
+      typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
+    }
+    if (move.named("Flying Press")) {
+      const chart = gen.types.get(toID("Flying"))!.effectiveness;
+      for (const t of defender.types) if (chart[t]! < 1) typeEffectiveness /= chart[t]!;
+    }
+  }
   if (typeEffectiveness === 0) {
     return result;
   }
@@ -4247,7 +4268,7 @@ function calculateBasePowerSMSS(
       }
 
       if (move.named(
-        "Sandsear Storm", "Springtide Storm", "Windbolt Storm"
+        "Sandsear Storm", "Springtide Storm", "Wildbolt Storm"
       )) {
         basePower *= 1.3;
       }
@@ -4831,7 +4852,7 @@ function calculateBPModsSMSS(
         bpMods.push(4915);
       }
     } else if (attacker.hasAbility("Aerilate")) {
-      if (field.hasTerrain("Mountain", "Snowy Mt")) {
+      if (field.hasTerrain("Mountain", "Snowy Mt", "Sky")) {
         bpMods.push(6144);
       } else {
         bpMods.push(4915);
@@ -5516,7 +5537,7 @@ function calculateFinalModsSMSS(
     desc.defenderAbility = defender.ability;
   }
   if (
-    field.hasTerrain("Mountain", "Snowy Mt") &&
+    field.hasTerrain("Mountain", "Snowy Mt", "Sky") &&
     attacker.hasAbility("Long Reach")
   ) {
     finalMods.push(6144);

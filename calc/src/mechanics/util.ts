@@ -263,6 +263,13 @@ export function checkInfiltrator(pokemon: Pokemon, affectedSide: Side) {
 }
 
 export function checkSeedBoost(pokemon: Pokemon, field: Field) {
+    if (field.hasTerrain('Sky') && pokemon.hasItem('Elemental Seed')) {
+      for (const stat of ['def', 'spd'] as const) {
+        pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : 1)));
+      }
+      return;
+    }
+
   if (!pokemon.item)
     return;
   if (field.terrain && pokemon.item.includes('Seed')) {
