@@ -567,6 +567,12 @@ export function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
+  if ((field.terrain || '').startsWith('Flower Garden ') && (field.defenderSide.isIngrain || defender.hasItem('Synthetic Seed'))) {
+    const divisor = field.hasTerrain('Flower Garden 4', 'Flower Garden 5') ? 4 : field.hasTerrain('Flower Garden 1') ? 16 : 8;
+    damage += Math.floor(defender.maxHP() / divisor * (defender.hasItem('Big Root') ? 1.3 : 1));
+    texts.push('Ingrain recovery');
+  }
+
   if (field.defenderSide.isAquaRing) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');
@@ -581,7 +587,7 @@ export function getEndOfTurn(
     texts.push('Volcanic Field damage');
   }
 
-  if ((field.hasTerrain('Swamp') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Flower Garden 1', 'Flower Garden 2', 'Flower Garden 3', 'Flower Garden 4', 'Flower Garden 5') && defender.hasItem('Synthetic Seed'))) {
+  if ((field.hasTerrain('Swamp') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed'))) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Grassy', 'Water') ? 8 : 16));
     texts.push(damage + ' ' + defender.item + ' recovery in ' + field.terrain);
   }

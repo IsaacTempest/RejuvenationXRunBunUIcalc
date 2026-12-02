@@ -75,6 +75,16 @@ export function calculateSMSSSV(
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
   }
+  if ((field.terrain || "").startsWith("Flower Garden ")) {
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Grass"];
+    if (move.named("Nature Power")) {
+      if (field.hasTerrain("Flower Garden 5")) move = new Move(gen, "Petal Blizzard", {isCrit: move.isCrit});
+      else return new Result(gen, attacker, defender, move, field, 0, {
+        attackerName: attacker.name, defenderName: defender.name, moveName: "Growth", terrain: field.terrain,
+      });
+    }
+    if (field.hasTerrain("Flower Garden 5") && move.named("Petal Blizzard", "Petal Dance")) move.target = "allAdjacentFoes";
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -1090,6 +1100,10 @@ export function calculateSMSSSV(
       const chart = gen.types.get(toID(extra))!.effectiveness;
       typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
     }
+  }
+  if (field.hasTerrain("Flower Garden 2", "Flower Garden 3", "Flower Garden 4", "Flower Garden 5") && move.named("Cut")) {
+    typeEffectiveness = defender.types.reduce((value, t) => value * (t === "Grass" ? 2 :
+      getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity)), 1);
   }
   if (typeEffectiveness === 0) {
     return result;
@@ -3322,11 +3336,8 @@ function calculateBasePowerSMSS(
         basePower *= 1.3;
       } else if (move.named("Splintered Stormshards")) {
         basePower *= 1.3;
-      } else if (move.named("Cut")) {
+      } else if (move.named("Cut") && !field.hasTerrain("Flower Garden 1")) {
         basePower *= 1.5;
-        if (defender.hasType("Grass")) {
-          basePower *= 2;
-        }
       } else if (
         move.named(
           "Petal Blizzard",
@@ -3352,7 +3363,7 @@ function calculateBasePowerSMSS(
           basePower *= 2;
         }
       } else if (move.hasType("Bug")) {
-        if (field.hasTerrain("Flower Garden 2", "Flower Garden 3")) {
+        if (field.hasTerrain("Flower Garden 3")) {
           basePower *= 1.5;
         } else if (field.hasTerrain("Flower Garden 4", "Flower Garden 5")) {
           basePower *= 2;
@@ -5009,9 +5020,8 @@ function calculateAtModsSMSS(
     (attacker.hasAbility("Solar Power") &&
       field.hasWeather("Sun", "Harsh Sunshine") &&
       move.category === "Special") ||
-    (attacker.named("Cherrim") &&
-      attacker.hasAbility("Flower Gift") &&
-      field.hasWeather("Sun", "Harsh Sunshine") &&
+    (attacker.hasAbility("Flower Gift") &&
+      ((attacker.named("Cherrim") && field.hasWeather("Sun", "Harsh Sunshine")) || (field.terrain || "").startsWith("Flower Garden ")) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Gorilla Tactics") &&
       move.category === "Physical" &&
@@ -5022,7 +5032,7 @@ function calculateAtModsSMSS(
     desc.weather = field.weather;
   } else if (
     field.attackerSide.isFlowerGift &&
-    field.hasWeather("Sun", "Harsh Sunshine") &&
+    (field.hasWeather("Sun", "Harsh Sunshine") || (field.terrain || "").startsWith("Flower Garden ")) &&
     move.category === "Physical"
   ) {
     atMods.push(6144);
@@ -5038,7 +5048,7 @@ function calculateAtModsSMSS(
         (attacker.hasAbility("Torrent") && move.hasType("Water")) ||
         (attacker.hasAbility("Swarm") && move.hasType("Bug")))) ||
     (attacker.hasAbility("Overgrow") &&
-      attacker.curHP() <= attacker.maxHP() * 0.75 &&
+      attacker.curHP() <= attacker.maxHP() * 0.66 &&
       field.hasTerrain("Flower Garden 2") &&
       move.hasType("Grass")) ||
     (attacker.hasAbility("Overgrow") &&
@@ -5082,7 +5092,10 @@ function calculateAtModsSMSS(
     ) &&
       attacker.hasAbility("Plus", "Minus"))
   ) {
-    if (attacker.hasAbility("Swarm") && field.hasTerrain("Flower Garden 3")) {
+    if (attacker.hasAbility("Overgrow") && field.hasTerrain("Flower Garden 3")) {
+      atMods.push(6554);
+      desc.attackerAbility = attacker.ability;
+    } else if (attacker.hasAbility("Swarm") && field.hasTerrain("Flower Garden 3")) {
       atMods.push(7373);
       desc.attackerAbility = attacker.ability;
     } else if (
@@ -5349,7 +5362,7 @@ function calculateDfModsSMSS(
       desc.defenderAbility = defender.ability;
     }
   } else if (
-    defender.named("Cherrim") &&
+    (defender.named("Cherrim") || (field.terrain || "").startsWith("Flower Garden ")) &&
     defender.hasAbility("Flower Gift") &&
     (field.hasWeather("Sun", "Harsh Sunshine") ||
       field.hasTerrain(
@@ -5366,7 +5379,7 @@ function calculateDfModsSMSS(
     desc.weather = field.weather;
   } else if (
     field.defenderSide.isFlowerGift &&
-    field.hasWeather("Sun", "Harsh Sunshine") &&
+    (field.hasWeather("Sun", "Harsh Sunshine") || (field.terrain || "").startsWith("Flower Garden ")) &&
     !hitsPhysical
   ) {
     dfMods.push(6144);
@@ -5428,6 +5441,12 @@ function calculateFinalModsSMSS(
     isCritical = false;
   }
   var finalMods = [];
+  if (defender.hasType("Grass")) {
+    if (field.hasTerrain("Flower Garden 3")) finalMods.push(3072);
+    if (field.hasTerrain("Flower Garden 4")) finalMods.push(2703);
+    if (field.hasTerrain("Flower Garden 5")) finalMods.push(2048);
+  }
+
   if (field.hasTerrain("Misty") && move.hasType("Poison") &&
       (defender.hasAbility("Pastel Veil") || field.defenderSide.isPastelVeil)) finalMods.push(2048);
 
@@ -5599,10 +5618,10 @@ function calculateFinalModsSMSS(
     desc.isFriendGuard = true;
   }
   if (
-    defender.hasAbility("Flower Veil") &&
+    (defender.hasAbility("Flower Veil") || (field.defenderSide.isFlowerVeil && defender.hasType("Grass"))) &&
     field.hasTerrain("Flower Garden 3", "Flower Garden 4", "Flower Garden 5")
   ) {
-    finalMods.push(3072);
+    finalMods.push(2048);
     desc.defenderAbility = defender.ability;
     desc.terrain = field.terrain;
   }

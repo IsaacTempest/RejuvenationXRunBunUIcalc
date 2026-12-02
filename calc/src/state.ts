@@ -71,6 +71,8 @@ export namespace State {
     isFlowerGift?: boolean;
     isFriendGuard?: boolean;
     isPastelVeil?: boolean;
+    isFlowerVeil?: boolean;
+    isIngrain?: boolean;
     isAquaRing?: boolean;
     isTarShot?: boolean;
     isAuroraVeil?: boolean;
