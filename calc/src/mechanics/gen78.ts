@@ -52,7 +52,21 @@ export function calculateSMSSSV(
   defender: Pokemon,
   move: Move,
   field: Field
-) {
+): Result {
+  if (move.named("Super U.M.D. Move") && !move.fieldCategoryResolved) {
+    const results = (["Physical", "Special"] as const).map(category => {
+      const variant = new Move(gen, move.name, {isCrit: move.isCrit, overrides: {category}});
+      variant.fieldCategoryResolved = true;
+      return calculateSMSSSV(gen, attacker.clone(), defender.clone(), variant, field.clone());
+    });
+    return results[1].range().reduce((a, b) => a + b, 0) > results[0].range().reduce((a, b) => a + b, 0) ? results[1] : results[0];
+  }
+  if (field.hasTerrain("Factory")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Gear Grind", {isCrit: move.isCrit});
+    if (move.named("Steel Beam")) move.fieldRecoil = [1, 4];
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Steel"];
+    if (attacker.hasItem("Synthetic Seed")) move.isCrit = true;
+  }
   if (field.hasTerrain("Frozen Dimensional")) {
     if (move.named("Nature Power")) move = new Move(gen, "Ice Beam", {isCrit: move.isCrit});
     if (move.named("Rage")) { move.bp = 60; move.type = "Dark"; move.category = "Physical"; }
@@ -120,8 +134,8 @@ export function calculateSMSSSV(
 
   checkIntimidate(gen, attacker, defender);
   checkIntimidate(gen, defender, attacker);
-  checkDownload(attacker, defender, field.isWonderRoom);
-  checkDownload(defender, attacker, field.isWonderRoom);
+  checkDownload(attacker, defender, field.isWonderRoom, field);
+  checkDownload(defender, attacker, field.isWonderRoom, field);
   checkIntrepidSword(attacker, gen);
   checkIntrepidSword(defender, gen);
 
@@ -3227,7 +3241,7 @@ function calculateBasePowerSMSS(
     case "Factory":
       if (
         move.named(
-          "Flash Cannon",
+          "Double Iron Bash", "Flash Cannon",
           "Gear Grind",
           "Nature Power",
           "Gyro Ball",
@@ -3235,11 +3249,11 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 2;
-      } else if (move.named("Steamroller", "Techno Blast")) {
+      } else if (move.named("Spin Out", "Steamroller", "Super U.M.D. Move", "Techno Blast")) {
         basePower *= 1.5;
       } else if (
         move.named(
-          "Splintered Stormshards",
+          "Aura Wheel", "Overdrive", "Gigavolt Havoc",
           "Bulldoze",
           "Discharge",
           "Earthquake",
@@ -3253,7 +3267,7 @@ function calculateBasePowerSMSS(
         basePower *= 1.3;
       }
       if (move.hasType("Electric")) {
-        basePower *= 1.5;
+        basePower *= 1.2;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;

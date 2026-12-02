@@ -167,7 +167,11 @@ export function getRecoil(
   let text = '';
 
   const damageOverflow = minDamage > defender.curHP() || maxDamage > defender.curHP();
-  if (move.recoil) {
+  if (move.fieldRecoil) {
+    const fraction = move.fieldRecoil[0] / move.fieldRecoil[1];
+    recoil = toDisplay(notation, attacker.maxHP() * fraction, attacker.maxHP());
+    text = `${fraction * 100}% max HP recoil damage`;
+  } else if (move.recoil) {
     const mod = (move.recoil[0] / move.recoil[1]) * 100;
     let minRecoilDamage, maxRecoilDamage;
     if (damageOverflow) {

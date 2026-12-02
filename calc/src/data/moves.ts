@@ -4150,6 +4150,7 @@ for (const m of LGPE_MOVES) {
 }
 
 const SV_PATCH: {[name: string]: DeepPartial<MoveData>} = {
+  'Super U.M.D. Move': {bp: 90, type: 'Steel', category: 'Physical', secondaries: true},
   'Aerial Ace': {isSlicing: true},
   'Air Cutter': {isSlicing: true, isWind: true},
   'Air Slash': {isSlicing: true},

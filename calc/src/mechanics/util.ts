@@ -228,16 +228,16 @@ export function checkIntimidate(gen: Generation, source: Pokemon, target: Pokemo
   }
 }
 
-export function checkDownload(source: Pokemon, target: Pokemon, wonderRoomActive?: boolean) {
+export function checkDownload(source: Pokemon, target: Pokemon, wonderRoomActive?: boolean, field?: Field) {
   if (source.hasAbility('Download')) {
     let def = target.stats.def;
     let spd = target.stats.spd;
     // We swap the defense stats again here since Download ignores Wonder Room
     if (wonderRoomActive) [def, spd] = [spd, def];
     if (spd <= def) {
-      source.boosts.spa = Math.min(6, source.boosts.spa + 1);
+      source.boosts.spa = Math.min(6, source.boosts.spa + (field?.hasTerrain('Factory') ? 2 : 1));
     } else {
-      source.boosts.atk = Math.min(6, source.boosts.atk + 1);
+      source.boosts.atk = Math.min(6, source.boosts.atk + (field?.hasTerrain('Factory') ? 2 : 1));
     }
   }
 }
