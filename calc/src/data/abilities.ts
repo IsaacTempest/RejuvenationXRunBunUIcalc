@@ -6,6 +6,8 @@ const RBY: string[] = [];
 const GSC: string[] = [];
 
 const ADV = [
+  'Jungle Beat',
+  'Wildfire',
   'Air Lock',
   'Arena Trap',
   'Battle Armor',

@@ -71,6 +71,7 @@ export function calculateSMSSSV(
     if (field.hasWeather("Rain", "Heavy Rain", "Hail")) field.weather = undefined;
     if (attacker.hasAbility("Flash Fire")) attacker.abilityOn = true;
   }
+  if (field.hasTerrain("Forest") && move.named("Nature Power")) move = new Move(gen, "Wood Hammer", {isCrit: move.isCrit});
   if (field.hasTerrain("Water")) {
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
@@ -956,6 +957,11 @@ export function calculateSMSSSV(
       break;
     default:
       typeEffectiveness = typeEffectiveness;
+  }
+  if (field.hasTerrain("Forest") && move.named("Cut", "Air Cutter", "Air Slash", "Breaking Swipe", "Fury Cutter", "Gale Strike", "Psycho Cut", "Slash")) {
+    const chart = gen.types.get(toID("Grass"))!.effectiveness;
+    typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
+    if (defender.hasAbility("Sap Sipper")) typeEffectiveness = 0;
   }
   if (
     field.hasTerrain("Underwater") &&
@@ -3379,37 +3385,11 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Forest":
-      if (move.named("Attack order", "Cut", "Electroweb")) {
-        if (move.named("Cut") && defender.hasType("Grass")) {
-          basePower *= 3;
-        } else {
-          basePower *= 1.5;
-        }
-      } else if (move.named("Muddy Water", "Surf")) {
-        basePower *= 0.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Eruption",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive"
-        ) &&
-        !field.hasWeather("Rain", "Heavy Rain")
-      ) {
-        basePower *= 1.3;
-      }
-      if (
-        move.hasType("Grass") ||
-        (move.hasType("Bug") && move.category === "Special")
-      ) {
-        basePower *= 1.5;
-      }
+      if (move.named("Cut")) basePower *= 2;
+      if (move.named("Air Cutter", "Air Slash", "Breaking Swipe", "Fury Cutter", "Gale Strike", "Psycho Cut", "Slash", "Attack Order", "Branch Poke", "Electroweb", "Grav Apple")) basePower *= 1.5;
+      if (move.named("Muddy Water", "Surf")) basePower *= 0.5;
+      if (move.hasType("Grass") || (move.hasType("Bug") && move.category === "Special")) basePower *= 1.5;
+      if (attacker.hasAbility("Jungle Beat") && move.flags.sound) basePower *= 1.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;

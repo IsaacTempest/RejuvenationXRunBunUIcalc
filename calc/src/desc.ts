@@ -95,7 +95,7 @@ export function displayMove(
   const maxDisplay = toDisplay(notation, max, defender.maxHP());
 
   const recoveryText = getRecovery(gen, attacker, defender, move, damage, notation, field).text;
-  const recoilText = getRecoil(gen, attacker, defender, move, damage, notation).text;
+  const recoilText = getRecoil(gen, attacker, defender, move, damage, notation, field).text;
 
   return `${minDisplay} - ${maxDisplay}${notation}${recoveryText &&
     ` (${recoveryText})`}${recoilText && ` (${recoilText})`}`;
@@ -157,7 +157,8 @@ export function getRecoil(
   defender: Pokemon,
   move: Move,
   damage: Damage,
-  notation = '%'
+  notation = '%',
+  field?: Field
 ) {
   const [minDamage, maxDamage] = damageRange(damage);
   const min = (typeof minDamage === 'number' ? minDamage : minDamage[0] + minDamage[1]) * move.hits;
@@ -236,8 +237,9 @@ export function getRecoil(
     // return recoil damage as exact HP the best we can do is add some more text to this effect
     if (gen.num === 4) text += ' (rounded down)';
   } else if (move.mindBlownRecoil) {
-    recoil = notation === '%' ? 24 : 50;
-    text = '50% recoil damage';
+    const fraction = move.named('Chloroblast') && field && field.hasTerrain('Forest') ? 25 : 50;
+    recoil = notation === '%' ? fraction * 48 / 100 : fraction;
+    text = `${fraction}% recoil damage`;
   }
 
   return {recoil, text};
@@ -673,6 +675,9 @@ export function getEndOfTurn(
     damage += Math.floor(defender.maxHP() / 16);
     texts.push('Volt Absorb recovery');
   }
+  if (field.hasTerrain('Forest') && attacker.hasAbility('Wildfire') && !defender.hasAbility('Magic Guard')) {
+    damage -= Math.floor(defender.maxHP() / 6); texts.push('Wildfire ability damage');
+  }
   if (field.hasTerrain('Corrosive')) {
     if (isGrounded(defender, field) && defender.hasStatus('slp') &&
         !defender.hasType('Poison', 'Steel') &&
@@ -825,7 +830,7 @@ export function getEndOfTurn(
   }
 
   if (!defender.hasAbility('Magic Guard') && (TRAPPING.includes(move.name) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')))) {
-    if ((field.hasTerrain('Electric') && move.named('Thunder Cage')) || (field.hasTerrain('Burning') && move.named('Fire Spin')) || (field.hasTerrain('Burning') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Desert') && move.named('Sand Tomb')) || (field.hasTerrain('Dragon\'s Den') && move.named('Magma Storm')) || (field.hasTerrain('Water', 'Underwater') && move.named('Whirlpool'))) {
+    if ((field.hasTerrain('Electric') && move.named('Thunder Cage')) || (field.hasTerrain('Burning') && move.named('Fire Spin')) || (field.hasTerrain('Burning') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Desert') && move.named('Sand Tomb')) || (field.hasTerrain('Forest') && move.named('Infestation')) || (field.hasTerrain('Dragon\'s Den') && move.named('Magma Storm')) || (field.hasTerrain('Water', 'Underwater') && move.named('Whirlpool'))) {
       damage -= Math.floor(defender.maxHP() / 6);
       texts.push(damage + ' ' + move.name + ' trapping damage in ' + field.terrain);
     }
