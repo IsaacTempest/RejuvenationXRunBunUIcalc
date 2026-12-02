@@ -460,7 +460,7 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
     texts.push('Corrosive entry damage');
   }
   if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
-    var rockType = gen.types.get(toID(field.hasTerrain('Infernal') ? 'Fire' : 'Rock'))!;
+    var rockType = gen.types.get(toID(field.hasTerrain('Infernal', 'Superheated') ? 'Fire' : 'Rock'))!;
     var effectiveness = rockType.effectiveness[defender.types[0]]! *
         (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1)!;
     damage += Math.floor((effectiveness * defender.maxHP()) / 8);
@@ -576,6 +576,19 @@ export function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
+  const eruption = field.hasTerrain('Superheated') && (attacker.hasAbility('Desolate Land') ||
+    defender.hasAbility('Desolate Land') || move.named('Bulldoze', 'Earth Power', 'Earthquake',
+    'Eruption', 'Fever Pitch', 'Lava Plume', 'Magma Drift', 'Magnitude', 'Precipice Blades', 'Nature Power'));
+  if (eruption && !defender.hasType('Fire') && !field.defenderSide.isAquaRing &&
+      !field.defenderSide.isEruptionProtected && !defender.hasAbility('Battle Armor', 'Blaze',
+      'Flame Body', 'Flare Boost', 'Flash Fire', 'Magic Guard', 'Magma Armor', 'Prism Armor',
+      'Shell Armor', 'Solid Rock', 'Sturdy', 'Water Bubble', 'Wonder Guard')) {
+    const chart = gen.types.get(toID('Fire'))!.effectiveness;
+    const effectiveness = defender.types.reduce((value, t) => value * chart[t]!, 1);
+    damage -= Math.floor(defender.maxHP() * effectiveness * (field.defenderSide.isTarShot ? 2 : 1) /
+      (defender.hasAbility('Thick Fat') ? 16 : 8));
+    texts.push('volcanic eruption damage');
+  }
   if (field.defenderSide.isAquaRing && !field.hasTerrain('Desert')) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water', 'Swamp') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');
@@ -749,7 +762,7 @@ export function getEndOfTurn(
     texts.push('Sticky Barb damage');
   }
 
-  if (field.defenderSide.isSeeded) {
+  if (field.defenderSide.isSeeded && !eruption) {
     if (!defender.hasAbility('Magic Guard')) {
       if (field.hasTerrain('Wasteland')) {
           damage -= Math.floor(defender.maxHP() / 4);
@@ -762,7 +775,7 @@ export function getEndOfTurn(
   }
   }
 
-  if (field.attackerSide.isSeeded && !attacker.hasAbility('Magic Guard')) {
+  if (field.attackerSide.isSeeded && !eruption && !attacker.hasAbility('Magic Guard')) {
     if (defender.hasAbility('Liquid Ooze')) {
       if (field.hasTerrain('Wasteland', 'Murkwater')) {
           damage -= (Math.floor(attacker.maxHP() / 4));

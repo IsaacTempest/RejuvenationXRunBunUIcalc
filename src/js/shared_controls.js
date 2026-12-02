@@ -1026,6 +1026,7 @@ function createField() {
 	var createSide = function (i) {
 		return new calc.Side({
 			isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
+            isEruptionProtected: $(i === 0 ? "#eruptionGuardL" : "#eruptionGuardR").prop("checked"),
             isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
             isTrapped: $(i === 0 ? "#trappedL" : "#trappedR").prop("checked"),
             isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),

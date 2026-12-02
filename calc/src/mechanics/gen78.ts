@@ -71,6 +71,10 @@ export function calculateSMSSSV(
     if (field.hasWeather("Rain", "Heavy Rain", "Hail")) field.weather = undefined;
     if (attacker.hasAbility("Flash Fire")) attacker.abilityOn = true;
   }
+  if (field.hasTerrain("Superheated")) {
+    if (field.hasWeather("Hail", "Snow")) field.weather = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Eruption", {isCrit: move.isCrit});
+  }
   if (field.hasTerrain("Forest") && move.named("Nature Power")) move = new Move(gen, "Wood Hammer", {isCrit: move.isCrit});
   if (field.hasTerrain("Water")) {
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
@@ -1091,6 +1095,13 @@ export function calculateSMSSSV(
       for (const t of defender.types) if (chart[t]! < 1) typeEffectiveness /= chart[t]!;
     }
   }
+  if (field.hasTerrain("Superheated") && (move.hasType("Rock") || move.named(
+    "Clear Smog", "Gust", "Icy Wind", "Ominous Wind", "Precipice Blades", "Razor Wind",
+    "Silver Wind", "Smog", "Twister", "Dig", "Dive", "Egg Bomb", "Explosion", "Magnet Bomb", "Seismic Toss", "Self-Destruct"))) {
+    const chart = gen.types.get(toID("Fire"))!.effectiveness;
+    typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
+    if (defender.hasAbility("Flash Fire", "Well-Baked Body", "Magma Armor")) typeEffectiveness = 0;
+  }
   if (field.hasTerrain("Infernal")) {
     if (move.hasType("Fire") && defender.hasType("Ghost")) typeEffectiveness *= 2;
     const extra = move.hasType("Ground", "Rock", "Steel") ? "Fire" :
@@ -1109,7 +1120,7 @@ export function calculateSMSSSV(
     (defender.hasAbility("Wonder Guard") && typeEffectiveness <= 1) ||
     (move.hasType("Fire") &&
       defender.hasAbility("Magma Armor") &&
-      field.hasTerrain("Dragon's Den", "Infernal")) ||
+      field.hasTerrain("Dragon's Den", "Infernal", "Superheated")) ||
     (move.hasType("Grass") && defender.hasAbility("Sap Sipper")) ||
     (move.hasType("Rock") &&
       field.hasTerrain("Crystal Grass") &&
@@ -5106,7 +5117,7 @@ function calculateAtModsSMSS(
     (attacker.hasAbility("Rocky Payload") && move.hasType("Rock")) ||
     (attacker.hasAbility("Sharpness") && move.flags.slicing)
   ) {
-    atMods.push(attacker.hasAbility("Rocky Payload") && field.hasTerrain("Rocky") ? 8192 : 6144);
+    atMods.push(attacker.hasAbility("Rocky Payload") && field.hasTerrain("Rocky", "Superheated") ? 8192 : 6144);
     desc.attackerAbility = attacker.ability;
   } else if (attacker.hasAbility("Steelworker") && move.hasType("Steel")) {
     if (field.hasTerrain("Factory")) {
@@ -5499,12 +5510,16 @@ function calculateFinalModsSMSS(
     finalMods.push(2048);
     desc.defenderAbility = defender.ability;
   }
+  if (attacker.hasAbility("Fire Mane") && move.hasType("Fire")) {
+    finalMods.push(field.hasTerrain("Superheated", "Burning") ? 8192 : 6144);
+    desc.attackerAbility = attacker.ability;
+  }
   if (defender.hasAbility("Solid Rock", "Filter") && typeEffectiveness > 1) {
     finalMods.push(3072);
     desc.defenderAbility = defender.ability;
   }
   if (
-    field.hasTerrain("Mountain", "Snowy Mt", "Sky") &&
+    field.hasTerrain("Mountain", "Snowy Mt", "Sky", "Superheated") &&
     attacker.hasAbility("Long Reach")
   ) {
     finalMods.push(6144);
