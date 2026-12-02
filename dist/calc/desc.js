@@ -424,7 +424,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     var damage = 0;
     var texts = [];
     if (field.defenderSide.isAquaRing) {
-        damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty') ? 8 : 16));
+        damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
         texts.push('Aqua Ring recovery');
     }
     if (field.hasTerrain('Burning') && (0, util_2.isGrounded)(defender, field) && !defender.hasType('Fire') &&
@@ -501,7 +501,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         damage -= Math.floor(defender.maxHP() / 8);
         texts.push(damage + ' Corrosive field damage to pokemon with ' + defender.ability);
     }
-    else if ((field.hasTerrain('Corrosive Mist') && defender.hasAbility('DrySkin') && !defender.hasType('Poison', 'Steel')) || (field.hasTerrain('Desert') && defender.hasAbility('Dry Skin') && !field.hasWeather('Harsh Sunshine', 'Heavy Rain', 'Rain'))) {
+    else if ((field.hasTerrain('Desert') && defender.hasAbility('Dry Skin') && !field.hasWeather('Harsh Sunshine', 'Heavy Rain', 'Rain'))) {
         if (field.hasWeather('Sun', 'Harsh Sunshine') && field.hasTerrain('Corrosive Mist')) {
             damage -= Math.floor(defender.maxHP() / 4);
         }
@@ -517,6 +517,17 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     else if (field.hasTerrain('Murkwater') && defender.hasAbility('Dry Skin', 'Water Absorb') && (0, util_2.isGrounded)(defender, field)) {
         damage += Math.floor(defender.maxHP() / 8);
         texts.push(damage + 'hp recovery to pokemon with' + defender.ability + ' in ' + field.terrain);
+    }
+    if (field.hasTerrain('Corrosive Mist') && defender.hasAbility('Dry Skin')) {
+        if (defender.hasType('Poison'))
+            damage += Math.floor(defender.maxHP() / 8);
+        else if (!defender.hasType('Steel'))
+            damage -= Math.floor(defender.maxHP() / 8);
+        texts.push('Corrosive Mist Dry Skin');
+    }
+    if (field.hasTerrain('Corrosive Mist') && defender.hasAbility('Poison Heal') && !defender.hasStatus('psn', 'tox')) {
+        damage += Math.floor(defender.maxHP() / 8);
+        texts.push('Poison Heal recovery');
     }
     if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
         damage += Math.floor(defender.maxHP() / 16);

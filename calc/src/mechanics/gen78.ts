@@ -75,6 +75,12 @@ export function calculateSMSSSV(
   }
   if (field.hasTerrain("Burning") && field.hasWeather("Snow")) field.weather = undefined;
   if (field.hasTerrain("Icy") && move.named("Matcha Gotcha")) move.drain = [65, 100];
+  if (field.hasTerrain("Corrosive Mist")) {
+    if (field.overlay === "Misty") field.overlay = undefined;
+    if (move.named("Nature Power")) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: "Corrosive Gas", terrain: field.terrain,
+    });
+  }
   checkAirLock(attacker, field);
   checkAirLock(defender, field);
   checkForecast(attacker, field.weather);
@@ -598,7 +604,7 @@ export function calculateSMSSSV(
             : 1);
       }
       if (
-        (move.named("Bubble", "Bubble Beam", "Sparkling Aria", "Energy Ball") ||
+        (move.named("Apple Acid", "Bubble", "Bubble Beam", "Sparkling Aria", "Energy Ball", "Misty Explosion") ||
           (move.hasType("Flying") && move.category === "Special")) &&
         field.hasTerrain("Corrosive Mist")
       ) {
@@ -2934,7 +2940,7 @@ function calculateBasePowerSMSS(
     case "Corrosive Mist":
       if (
         move.named(
-          "Bubble",
+          "Apple Acid", "Bubble",
           "Bubble Beam",
           "Sparkling Aria",
           "Acid Spray",
@@ -2945,7 +2951,7 @@ function calculateBasePowerSMSS(
         basePower *= 1.5;
       } else if (
         move.named(
-          "Splintered Stormshards",
+          "Bleakwind Storm", "Burning Jealousy",
           "Eruption",
           "Fire Pledge",
           "Flame Burst",
@@ -2958,7 +2964,7 @@ function calculateBasePowerSMSS(
           "Explosion",
           "Self-Destruct",
           "Gust",
-          "Huricane",
+          "Hurricane",
           "Razor Wind",
           "Seed Flare",
           "Twister",
@@ -4667,6 +4673,7 @@ function calculateBPModsSMSS(
   if (
     (move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
     (move.named("Brine") && defender.curHP() <= defender.maxHP() / 2) ||
+    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist"))) ||
     (move.named("Venoshock") &&
       (defender.hasStatus("psn", "tox") ||
         field.hasTerrain(
@@ -4691,7 +4698,7 @@ function calculateBPModsSMSS(
     (move.named("Knock Off") && !resistedKnockOffDamage) ||
     (move.named("Misty Explosion") &&
       isGrounded(attacker, field) &&
-      field.hasTerrain("Misty")) ||
+      field.hasTerrain("Misty", "Corrosive Mist")) ||
     (move.named("Grav Apple") && field.isGravity)
   ) {
     bpMods.push(6144);
@@ -4717,7 +4724,7 @@ function calculateBPModsSMSS(
       move.category === "Special") ||
     (attacker.hasAbility("Toxic Boost") &&
       (attacker.hasStatus("psn", "tox") ||
-        field.hasTerrain("Corrosive", "Murkwater", "Wasteland")) &&
+        field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater", "Wasteland")) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Mega Launcher") && move.flags.pulse) ||
     (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||

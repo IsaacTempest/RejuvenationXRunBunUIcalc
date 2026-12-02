@@ -38,6 +38,14 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
         field.weather = undefined;
     if (field.hasTerrain("Icy") && move.named("Matcha Gotcha"))
         move.drain = [65, 100];
+    if (field.hasTerrain("Corrosive Mist")) {
+        if (field.overlay === "Misty")
+            field.overlay = undefined;
+        if (move.named("Nature Power"))
+            return new result_1.Result(gen, attacker, defender, move, field, 0, {
+                attackerName: attacker.name, defenderName: defender.name, moveName: "Corrosive Gas", terrain: field.terrain
+            });
+    }
     (0, util_2.checkAirLock)(attacker, field);
     (0, util_2.checkAirLock)(defender, field);
     (0, util_2.checkForecast)(attacker, field.weather);
@@ -419,7 +427,7 @@ function calculateSMSSSV(gen, attacker, defender, move, field) {
                             ? addedType.effectiveness[defender.types[1]]
                             : 1);
             }
-            if ((move.named("Bubble", "Bubble Beam", "Sparkling Aria", "Energy Ball") ||
+            if ((move.named("Apple Acid", "Bubble", "Bubble Beam", "Sparkling Aria", "Energy Ball", "Misty Explosion") ||
                 (move.hasType("Flying") && move.category === "Special")) &&
                 field.hasTerrain("Corrosive Mist")) {
                 typeEffectiveness =
@@ -1970,10 +1978,10 @@ function calculateBasePowerSMSS(gen, attacker, defender, move, field, hasAteAbil
             desc.moveType = move.type;
             break;
         case "Corrosive Mist":
-            if (move.named("Bubble", "Bubble Beam", "Sparkling Aria", "Acid Spray", "Clear Smog", "Smog")) {
+            if (move.named("Apple Acid", "Bubble", "Bubble Beam", "Sparkling Aria", "Acid Spray", "Clear Smog", "Smog")) {
                 basePower *= 1.5;
             }
-            else if (move.named("Splintered Stormshards", "Eruption", "Fire Pledge", "Flame Burst", "Heat Wave", "Incinerate", "Lava Plume", "Mind Blown", "Searing Shot", "Inferno Overdrive", "Explosion", "Self-Destruct", "Gust", "Huricane", "Razor Wind", "Seed Flare", "Twister", "Supersonic Skystrike")) {
+            else if (move.named("Bleakwind Storm", "Burning Jealousy", "Eruption", "Fire Pledge", "Flame Burst", "Heat Wave", "Incinerate", "Lava Plume", "Mind Blown", "Searing Shot", "Inferno Overdrive", "Explosion", "Self-Destruct", "Gust", "Hurricane", "Razor Wind", "Seed Flare", "Twister", "Supersonic Skystrike")) {
                 basePower *= 1.3;
             }
             if (move.hasType("Fire")) {
@@ -2937,6 +2945,7 @@ function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePow
     }
     if ((move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
         (move.named("Brine") && defender.curHP() <= defender.maxHP() / 2) ||
+        (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist"))) ||
         (move.named("Venoshock") &&
             (defender.hasStatus("psn", "tox") ||
                 field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater", "Wasteland"))) ||
@@ -2954,7 +2963,7 @@ function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePow
     else if ((move.named("Knock Off") && !resistedKnockOffDamage) ||
         (move.named("Misty Explosion") &&
             (0, util_2.isGrounded)(attacker, field) &&
-            field.hasTerrain("Misty")) ||
+            field.hasTerrain("Misty", "Corrosive Mist")) ||
         (move.named("Grav Apple") && field.isGravity)) {
         bpMods.push(6144);
         desc.moveBP = basePower * 1.5;
@@ -2975,7 +2984,7 @@ function calculateBPModsSMSS(gen, attacker, defender, move, field, desc, basePow
         move.category === "Special") ||
         (attacker.hasAbility("Toxic Boost") &&
             (attacker.hasStatus("psn", "tox") ||
-                field.hasTerrain("Corrosive", "Murkwater", "Wasteland")) &&
+                field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater", "Wasteland")) &&
             move.category === "Physical") ||
         (attacker.hasAbility("Mega Launcher") && move.flags.pulse) ||
         (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||
