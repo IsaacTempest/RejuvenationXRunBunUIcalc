@@ -92,6 +92,13 @@ export function calculateSMSSSV(
       attackerName: attacker.name, defenderName: defender.name, moveName: "Trick Room", terrain: field.terrain,
     });
   }
+  if (field.hasTerrain("Psychic") || field.overlay === "Psychic") {
+    if (move.named("Nature Power")) move = new Move(gen, "Psychic", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Psychic"];
+      if (pokemon.hasAbility("Anticipation", "Forewarn") && pokemon.abilityOn) pokemon.boosts.spa = Math.min(6, pokemon.boosts.spa + (field.hasTerrain("Psychic") ? 2 : 1));
+    }
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -403,7 +410,7 @@ export function calculateSMSSSV(
     type = "Fighting";
   }
   if (move.named("Terrain Pulse") && isGrounded(attacker, field)) {
-    if (field.overlay) type = field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
+    if (field.overlay) type = field.overlay === "Psychic" ? "Psychic" : field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
@@ -1141,7 +1148,7 @@ export function calculateSMSSSV(
   }
   if (
     move.priority > 0 &&
-    field.hasTerrain("Psychic") &&
+    (field.hasTerrain("Psychic") || field.overlay === "Psychic") &&
     isGrounded(defender, field)
   ) {
     desc.terrain = field.terrain;
@@ -3735,23 +3742,8 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Psychic":
-      if (
-        move.named(
-          "Aura Sphere",
-          "Hex",
-          "Magical Leaf",
-          "Mind Blown",
-          "Moonblast",
-          "Mystical Fire"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
-      }
-      if (isGrounded(attacker, field) && move.hasType("Psychic")) {
-        basePower *= 1.5;
-      }
+      if (move.named("Aura Sphere", "Focus Blast", "Hex", "Magical Leaf", "Mind Blown", "Moonblast", "Mystical Fire", "Secret Power") || move.name.startsWith("Hidden Power")) basePower *= 1.5;
+      if (isGrounded(attacker, field) && move.hasType("Psychic")) basePower *= 1.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4644,6 +4636,11 @@ function calculateBPModsSMSS(
   turnOrder: string
 ): number[] {
   var bpMods = [];
+  if (field.overlay === "Psychic" && !field.hasTerrain("Psychic")) {
+    if (isGrounded(attacker, field) && move.hasType("Psychic")) bpMods.push(5325);
+    if (move.named("Aura Sphere", "Focus Blast", "Hex", "Magical Leaf", "Mind Blown", "Moonblast", "Mystical Fire", "Secret Power") || move.name.startsWith("Hidden Power")) bpMods.push(6144);
+  }
+
   if (field.hasTerrain("Water") && attacker.hasAbility("Propeller Tail") &&
       (gen.moves.get(toID(move.originalName))?.priority || 0) > 0) bpMods.push(6144);
 
@@ -4699,7 +4696,7 @@ function calculateBPModsSMSS(
   } else if (
     move.named("Expanding Force") &&
     isGrounded(attacker, field) &&
-    field.hasTerrain("Psychic")
+    (field.hasTerrain("Psychic") || field.overlay === "Psychic")
   ) {
     move.target = "allAdjacentFoes";
     bpMods.push(6144);
@@ -4792,7 +4789,7 @@ function calculateBPModsSMSS(
     desc.isBattery = true;
   }
   if (field.attackerSide.isPowerSpot) {
-    bpMods.push(5325);
+    bpMods.push(field.hasTerrain("Psychic") ? 6144 : 5325);
     desc.isPowerSpot = true;
   }
   if (
@@ -5134,11 +5131,11 @@ function calculateAtModsSMSS(
     desc.attackerAbility = attacker.ability;
   } else if (
     (attacker.hasAbility("Water Bubble") && move.hasType("Water")) ||
-    (attacker.hasAbility("Huge Power", "Pure Power") &&
+    ((attacker.hasAbility("Huge Power") || attacker.hasAbility("Pure Power") && !field.hasTerrain("Psychic") && field.overlay !== "Psychic") &&
       move.category === "Physical") ||
     (attacker.hasAbility("Pure Power") &&
       move.category === "Special" &&
-      field.hasTerrain("Psychic"))
+      (field.hasTerrain("Psychic") || field.overlay === "Psychic"))
   ) {
     atMods.push(8192);
     desc.attackerAbility = attacker.ability;

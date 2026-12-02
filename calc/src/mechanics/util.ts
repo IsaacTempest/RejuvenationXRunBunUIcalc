@@ -95,6 +95,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
   let speed = getModifiedStat(pokemon.rawStats.spe, pokemon.boosts.spe, gen);
   const speedMods = [];
 
+  if (field.hasTerrain('Psychic') && pokemon.hasAbility('Telepathy')) speedMods.push(8192);
   if (side.isTailwind) speedMods.push(8192);
   // Pledge swamp would get applied here when implemented
   // speedMods.push(1024);

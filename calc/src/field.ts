@@ -5,7 +5,7 @@ export class Field implements State.Field {
   gameType: GameType;
   weather?: Weather;
   terrain?: Terrain;
-    overlay?: 'Electric' | 'Grassy' | 'Misty';
+    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
   isMagicRoom: boolean;
   isWonderRoom: boolean;
   isGravity: boolean;
