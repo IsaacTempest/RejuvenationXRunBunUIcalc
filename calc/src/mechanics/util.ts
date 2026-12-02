@@ -263,6 +263,12 @@ export function checkInfiltrator(pokemon: Pokemon, affectedSide: Side) {
 }
 
 export function checkSeedBoost(pokemon: Pokemon, field: Field) {
+  if (field.hasTerrain('Corrupted Cave') && pokemon.hasItem('Synthetic Seed')) {
+    pokemon.boosts.def = Math.max(-6, Math.min(6, pokemon.boosts.def + (pokemon.hasAbility('Contrary') ? -2 : 2)));
+    if (!pokemon.hasType('Poison', 'Steel')) pokemon.status = 'tox';
+    return;
+  }
+
     if (field.hasTerrain('Infernal') && pokemon.hasItem('Elemental Seed')) {
       for (const stat of ['atk', 'spa'] as const) pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : 1)));
       return;

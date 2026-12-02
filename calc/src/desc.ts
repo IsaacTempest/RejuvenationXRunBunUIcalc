@@ -141,6 +141,11 @@ export function getRecovery(
     }
   }
 
+  if (move.drain && defender.hasAbility('Liquid Ooze') && field.hasTerrain('Corrupted Cave')) {
+    recovery[0] *= -2; recovery[1] *= -2;
+    return {recovery, text: `${-recovery[0]} - ${-recovery[1]} HP Liquid Ooze damage`};
+  }
+
   if (recovery[1] === 0) return {recovery, text};
 
   const minHealthRecovered = toDisplay(notation, recovery[0], attacker.maxHP());
@@ -451,7 +456,7 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
     return {damage, texts};
   }
   if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
-    var rockType = gen.types.get(toID(field.hasTerrain('Infernal') ? 'Fire' : 'Rock'))!;
+    var rockType = gen.types.get(toID(field.hasTerrain('Infernal') ? 'Fire' : field.hasTerrain('Corrupted Cave') ? 'Poison' : 'Rock'))!;
     var effectiveness = rockType.effectiveness[defender.types[0]]! *
         (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1)!;
     damage += Math.floor((effectiveness * defender.maxHP()) / 8);
@@ -720,16 +725,28 @@ export function getEndOfTurn(
     texts.push('Ice Body recovery');
   }
 
+  if (field.hasTerrain('Corrupted Cave')) {
+    if (defender.hasAbility('Poison Heal')) { damage += Math.floor(defender.maxHP() / 8); texts.push('corruption Poison Heal'); }
+    if (defender.hasAbility('Dry Skin')) {
+      if (defender.hasType('Poison')) damage += Math.floor(defender.maxHP() / 8);
+      else if (!defender.hasType('Steel')) damage -= Math.floor(defender.maxHP() / 8);
+    }
+    if (defender.hasAbility('Flower Veil', 'Grass Pelt', 'Leaf Guard')) damage -= Math.floor(defender.maxHP() / 8);
+    if (field.defenderSide.isIngrain) {
+      damage += Math.floor(defender.maxHP() / 16) * (defender.hasType('Poison', 'Steel') ? 1 : -1);
+      texts.push('corrupted Ingrain');
+    }
+  }
   const loseItem = move.named('Knock Off') && !defender.hasAbility('Sticky Hold');
   if (defender.hasItem('Leftovers') && !loseItem) {
     damage += Math.floor(defender.maxHP() / 16);
     texts.push('Leftovers recovery');
   } else if (defender.hasItem('Black Sludge') && !loseItem) {
     if (defender.hasType('Poison')) {
-      damage += Math.floor(defender.maxHP() / 16);
+      damage += Math.floor(defender.maxHP() / (field.hasTerrain('Corrupted Cave') ? 8 : 16));
       texts.push('Black Sludge recovery');
     } else if (!defender.hasAbility('Magic Guard', 'Klutz')) {
-      damage -= Math.floor(defender.maxHP() / 8);
+      damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Corrupted Cave') ? 4 : 8));
       texts.push('Black Sludge damage');
     }
   } else if (defender.hasItem('Sticky Barb')) {
@@ -752,7 +769,7 @@ export function getEndOfTurn(
 
   if (field.attackerSide.isSeeded && !attacker.hasAbility('Magic Guard')) {
     if (defender.hasAbility('Liquid Ooze')) {
-      if (field.hasTerrain('Wasteland', 'Murkwater')) {
+      if (field.hasTerrain('Wasteland', 'Murkwater', 'Corrupted Cave')) {
           damage -= (Math.floor(attacker.maxHP() / 4));
           texts.push(damage + ' Liquid Ooze damage in' + field.terrain);
       }

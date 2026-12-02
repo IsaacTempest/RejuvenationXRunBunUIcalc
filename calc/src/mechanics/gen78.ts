@@ -53,6 +53,11 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ) {
+  if (field.hasTerrain("Corrupted Cave")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Gunk Shot", {isCrit: move.isCrit});
+    if (move.named("Terrain Pulse")) move.type = "Poison";
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Poison"];
+  }
   if (field.hasTerrain("Frozen Dimensional")) {
     if (move.named("Nature Power")) move = new Move(gen, "Ice Beam", {isCrit: move.isCrit});
     if (move.named("Rage")) { move.bp = 60; move.type = "Dark"; move.category = "Physical"; }
@@ -1104,6 +1109,10 @@ export function calculateSMSSSV(
   if (field.hasTerrain("Flower Garden 2", "Flower Garden 3", "Flower Garden 4", "Flower Garden 5") && move.named("Cut")) {
     typeEffectiveness = defender.types.reduce((value, t) => value * (t === "Grass" ? 2 :
       getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity)), 1);
+  }
+  if (field.hasTerrain("Corrupted Cave")) {
+    const extra = move.named("Diamond Storm", "Rock Slide", "Rock Tomb", "Smack Down", "Stone Edge") ? "Poison" : move.named("Gunk Shot", "Sludge Wave") ? "Rock" : undefined;
+    if (extra) typeEffectiveness *= defender.types.reduce((value, t) => value * gen.types.get(toID(extra))!.effectiveness[t]!, 1);
   }
   if (typeEffectiveness === 0) {
     return result;
@@ -4774,9 +4783,10 @@ function calculateBPModsSMSS(
     (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||
     (attacker.hasAbility("Steely Spirit") && move.hasType("Steel"))
   ) {
-    bpMods.push(6144);
+    bpMods.push(field.hasTerrain("Corrupted Cave") && attacker.hasAbility("Toxic Boost") ? 8192 : 6144);
     desc.attackerAbility = attacker.ability;
   }
+  if (field.hasTerrain("Corrupted Cave") && attacker.hasAbility("Corrosion")) bpMods.push(6144);
   if (attacker.hasAbility("Technician")) {
     if (field.hasTerrain("Factory") && basePower <= 80) {
       bpMods.push(6144);
