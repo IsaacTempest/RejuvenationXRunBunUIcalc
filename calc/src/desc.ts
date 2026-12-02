@@ -554,6 +554,11 @@ export function getEndOfTurn(
   if (field.defenderSide.isNightmare && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard')) {
     damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Haunted') ? 3 : 4)); texts.push('Nightmare');
   }
+  if (field.hasTerrain('Bewitched Woods')) {
+    if (defender.hasType('Grass') && isGrounded(defender, field)) {damage += Math.floor(defender.maxHP() / 16); texts.push('Bewitched Woods');}
+    if (defender.hasItem('Magical Seed')) {damage += Math.floor(defender.maxHP() / 16); texts.push('Ingrain');}
+    if (defender.hasStatus('slp') && !defender.hasAbility('Magic Guard')) {damage -= Math.floor(defender.maxHP() / 16); texts.push('corrupted dreams');}
+  }
   if (field.hasTerrain('Haunted')) {
     if (defender.hasStatus('slp') && !defender.hasType('Ghost') && !defender.hasAbility('Magic Guard')) { damage -= Math.floor(defender.maxHP() / 16); texts.push('haunted dreams'); }
     if (defender.hasAbility('Soul Eater')) { damage += Math.floor(defender.maxHP() / 16); texts.push('Soul Eater'); }

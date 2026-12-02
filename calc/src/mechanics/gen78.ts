@@ -53,6 +53,10 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ) {
+  if (field.hasTerrain("Bewitched Woods")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Dazzling Gleam", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Fairy"];
+  }
   if (field.hasTerrain("Haunted")) {
     if (move.named("Nature Power")) move = new Move(gen, "Phantom Force", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ghost"];
@@ -428,6 +432,7 @@ export function calculateSMSSSV(
   if (move.named("Terrain Pulse") && isGrounded(attacker, field)) {
     if (field.overlay) type = field.overlay === "Psychic" ? "Psychic" : field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
+    else if (field.hasTerrain("Bewitched Woods")) type = "Fairy";
     else if (field.hasTerrain("Haunted")) type = "Ghost";
     else if (field.hasTerrain("Dimensional")) type = "Dark";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
@@ -1073,6 +1078,15 @@ export function calculateSMSSSV(
       (move.hasType("Ghost") && t === "Normal" ? 1 : move.named("Spirit Break") && t === "Ghost" ? 2 : getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity)), 1);
     if (move.named("Fire Spin", "Flame Burst", "Flame Charge", "Inferno")) typeEffectiveness *= defender.types.reduce((value, t) => value *
       (t === "Normal" ? 1 : gen.types.get(toID("Ghost"))!.effectiveness[t]!), 1);
+  }
+  if (field.hasTerrain("Bewitched Woods")) {
+    typeEffectiveness = defender.types.reduce((value, t) => {
+      let e = getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity);
+      if (move.hasType("Fairy") && t === "Steel") e = 2;
+      if ((move.hasType("Fairy") && t === "Dark") || (move.hasType("Dark") && t === "Fairy") || (move.hasType("Poison") && t === "Grass")) e = 1;
+      if (move.hasType("Fairy") && e > 1 && (defender.hasAbility("Pastel Veil") || field.defenderSide.isPastelVeil)) e = 1;
+      return value * e;
+    }, 1);
   }
   if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
@@ -4815,7 +4829,7 @@ function calculateBPModsSMSS(
     desc.isBattery = true;
   }
   if (field.attackerSide.isPowerSpot) {
-    bpMods.push(field.hasTerrain("Psychic", "Haunted") ? 6144 : 5325);
+    bpMods.push(field.hasTerrain("Psychic", "Haunted", "Bewitched Woods") ? 6144 : 5325);
     desc.isPowerSpot = true;
   }
   if (
@@ -5012,7 +5026,7 @@ function calculateAtModsSMSS(
       move.category === "Special") ||
     (attacker.named("Cherrim") &&
       attacker.hasAbility("Flower Gift") &&
-      field.hasWeather("Sun", "Harsh Sunshine") &&
+      (field.hasWeather("Sun", "Harsh Sunshine") || field.hasTerrain("Bewitched Woods")) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Gorilla Tactics") &&
       move.category === "Physical" &&
@@ -5023,7 +5037,7 @@ function calculateAtModsSMSS(
     desc.weather = field.weather;
   } else if (
     field.attackerSide.isFlowerGift &&
-    field.hasWeather("Sun", "Harsh Sunshine") &&
+    (field.hasWeather("Sun", "Harsh Sunshine") || field.hasTerrain("Bewitched Woods")) &&
     move.category === "Physical"
   ) {
     atMods.push(6144);
@@ -5355,6 +5369,7 @@ function calculateDfModsSMSS(
     defender.hasAbility("Flower Gift") &&
     (field.hasWeather("Sun", "Harsh Sunshine") ||
       field.hasTerrain(
+        "Bewitched Woods",
         "Flower Garden 1",
         "Flower Garden 2",
         "Flower Garden 3",
@@ -5368,7 +5383,7 @@ function calculateDfModsSMSS(
     desc.weather = field.weather;
   } else if (
     field.defenderSide.isFlowerGift &&
-    field.hasWeather("Sun", "Harsh Sunshine") &&
+    (field.hasWeather("Sun", "Harsh Sunshine") || field.hasTerrain("Bewitched Woods")) &&
     !hitsPhysical
   ) {
     dfMods.push(6144);
