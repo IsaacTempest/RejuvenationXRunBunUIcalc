@@ -256,11 +256,7 @@ export function getKOChance(
   damage: Damage,
   err = true
 ) {
-  if (field.hasTerrain('Big Top') &&
-      (move.named('Blaze Kick', 'Body Slam', 'Bounce', 'Brutal Swing', 'Bulldoze', 'Crabhammer', 'Dragon Hammer', 'Dragon Rush', 'Dual Chop', 'Earthquake', 'Giga Impact', 'Heat Crash', 'Heavy Slam', 'High Horsepower', 'Ice Hammer', 'Icicle Crash', 'Iron Tail', 'Magnitude', 'Meteor Mash', 'Pound', 'Sky Drop', 'Smack Down', 'Stomp', 'Stomping Tantrum', 'Strength', 'Wood Hammer') || (move.hasType('Fighting') && move.category === 'Physical'))) {
-      damage = combine(strikerdmg);
-  }
-  else if (move.named('Magnitude') && !field.hasTerrain('Big Top')) {
+  if (move.named('Magnitude') && !field.hasTerrain('Big Top')) {
       damage = combine(magdmg);
   }
   else {

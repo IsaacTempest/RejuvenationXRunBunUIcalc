@@ -6,6 +6,7 @@ export class Field implements State.Field {
   weather?: Weather;
   terrain?: Terrain;
     overlay?: 'Electric' | 'Grassy' | 'Misty';
+    highStrikerRoll?: number;
   isMagicRoom: boolean;
   isWonderRoom: boolean;
   isGravity: boolean;
@@ -23,6 +24,7 @@ export class Field implements State.Field {
     this.gameType = field.gameType || 'Singles';
     this.terrain = field.terrain;
     this.overlay = field.overlay;
+    this.highStrikerRoll = field.highStrikerRoll;
     this.weather = field.weather;
     this.isMagicRoom = !!field.isMagicRoom;
     this.isWonderRoom = !!field.isWonderRoom;
@@ -58,6 +60,7 @@ export class Field implements State.Field {
       weather: this.weather,
       terrain: this.terrain,
       overlay: this.overlay,
+      highStrikerRoll: this.highStrikerRoll,
       isMagicRoom: this.isMagicRoom,
       isWonderRoom: this.isWonderRoom,
       isGravity: this.isGravity,

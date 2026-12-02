@@ -41,6 +41,7 @@ export namespace State {
     weather?: I.Weather;
     terrain?: I.Terrain;
     overlay?: 'Electric' | 'Grassy' | 'Misty';
+    highStrikerRoll?: number;
     isMagicRoom?: boolean;
     isWonderRoom?: boolean;
     isGravity?: boolean;
