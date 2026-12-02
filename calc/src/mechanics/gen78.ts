@@ -1098,6 +1098,8 @@ export function calculateSMSSSV(
     return result;
   }
   if (
+    (field.hasTerrain("Desert") && field.hasWeather("Sun", "Harsh Sunshine") &&
+      defender.hasType("Grass", "Water") && !defender.hasItem("Utility Umbrella") && move.hasType("Water")) ||
     (defender.hasAbility("Wonder Guard") && typeEffectiveness <= 1) ||
     (move.hasType("Fire") &&
       defender.hasAbility("Magma Armor") &&
@@ -3137,6 +3139,8 @@ function calculateBasePowerSMSS(
     case "Desert":
       if (
         move.named(
+          "Bone Club", "Bone Rush", "Bonemerang", "Shadow Bone",
+          "Hydro Steam", "Scald", "Steam Eruption", "Scorching Sands", "Sandsear Storm",
           "Burn Up",
           "Dig",
           "Heat Wave",
@@ -3155,7 +3159,7 @@ function calculateBasePowerSMSS(
         basePower *= 1.3;
       }
       if (
-        (move.hasType("Water") && isGrounded(attacker, field)) ||
+        (move.hasType("Water") && isGrounded(attacker, field) && !move.named("Hydro Steam", "Scald", "Steam Eruption")) ||
         (move.hasType("Electric") && isGrounded(defender, field))
       ) {
         basePower *= 0.5;

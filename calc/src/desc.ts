@@ -574,7 +574,7 @@ export function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
-  if (field.defenderSide.isAquaRing) {
+  if (field.defenderSide.isAquaRing && !field.hasTerrain('Desert')) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water', 'Swamp') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');
   }
@@ -591,10 +591,6 @@ export function getEndOfTurn(
   if ((field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Flower Garden 1', 'Flower Garden 2', 'Flower Garden 3', 'Flower Garden 4', 'Flower Garden 5') && defender.hasItem('Synthetic Seed'))) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Grassy', 'Water') ? 8 : 16));
     texts.push(damage + ' ' + defender.item + ' recovery in ' + field.terrain);
-  }
-  else if (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) {
-      damage -= Math.floor(defender.maxHP() / 8);
-      texts.push(damage + ' ' + defender.item + ' damage in Wasteland');
   }
   else if (field.hasTerrain('Wasteland')) {
       if (field.defenderSide.spikes > 0 && isGrounded(defender, field)) {
@@ -641,15 +637,6 @@ export function getEndOfTurn(
           damage *= 2;
       }
       texts.push(damage + ' Murkwater field damage');
-  }
-  else if ((field.hasTerrain('Desert') && defender.hasAbility('Dry Skin') && !field.hasWeather('Harsh Sunshine', 'Heavy Rain', 'Rain'))) {
-      if (field.hasWeather('Sun', 'Harsh Sunshine') && field.hasTerrain('Corrosive Mist')) {
-          damage -= Math.floor(defender.maxHP() / 4);
-      }
-      else {
-          damage -= Math.floor(defender.maxHP() / 8);
-      }
-      texts.push(damage + ' damage to pokemon with ' + defender.ability + ' in ' + field.terrain);
   }
   else if ((field.hasTerrain('Corrosive Mist') || !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine')) && defender.hasAbility('DrySkin') && defender.hasType('Poison')) {
       damage += Math.floor(defender.maxHP() / 8);
@@ -699,6 +686,14 @@ export function getEndOfTurn(
       damage += Math.floor(defender.maxHP() / 16); texts.push('Corrosive recovery');
     }
   }
+  if (field.hasTerrain('Desert')) {
+    if (defender.hasAbility('Earth Eater')) { damage += Math.floor(defender.maxHP() / 16); texts.push('Earth Eater recovery'); }
+    if (defender.hasAbility('Dry Skin')) { damage -= Math.floor(defender.maxHP() / 8); texts.push('Desert Dry Skin damage'); }
+    if (field.hasWeather('Sun', 'Harsh Sunshine') && defender.hasType('Grass', 'Water') &&
+        !defender.hasItem('Utility Umbrella') && !defender.hasAbility('Chlorophyll', 'Mega Sol', 'Solar Power', 'Magic Guard')) {
+      damage -= Math.floor(defender.maxHP() / 8); texts.push('Desert sunlight damage');
+    }
+  }
   if (field.hasWeather('Sun', 'Harsh Sunshine')) {
     if (defender.hasAbility('Dry Skin', 'Solar Power')) {
       damage -= Math.floor(defender.maxHP() / 8);
@@ -718,7 +713,7 @@ export function getEndOfTurn(
       !defender.hasAbility('Magic Guard', 'Overcoat', 'Sand Force', 'Sand Rush', 'Sand Veil') &&
       !defender.hasItem('Safety Goggles')
     ) {
-      damage -= Math.floor(defender.maxHP() / (gen.num === 2 ? 8 : 16));
+      damage -= Math.floor(defender.maxHP() / (gen.num === 2 || field.hasTerrain('Desert') ? 8 : 16));
       texts.push('sandstorm damage');
     }
   } else if (field.hasWeather('Hail')) {
@@ -829,7 +824,7 @@ export function getEndOfTurn(
     texts.push('Bad Dreams');
   }
 
-  if (!defender.hasAbility('Magic Guard') && TRAPPING.includes(move.name)) {
+  if (!defender.hasAbility('Magic Guard') && (TRAPPING.includes(move.name) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')))) {
     if ((field.hasTerrain('Electric') && move.named('Thunder Cage')) || (field.hasTerrain('Burning') && move.named('Fire Spin')) || (field.hasTerrain('Burning') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Desert') && move.named('Sand Tomb')) || (field.hasTerrain('Dragon\'s Den') && move.named('Magma Storm')) || (field.hasTerrain('Water', 'Underwater') && move.named('Whirlpool'))) {
       damage -= Math.floor(defender.maxHP() / 6);
       texts.push(damage + ' ' + move.name + ' trapping damage in ' + field.terrain);
