@@ -92,6 +92,7 @@ export class Side implements State.Side {
   isFlowerGift: boolean;
   isFriendGuard: boolean;
     isPastelVeil?: boolean;
+    isDiving?: boolean;
     isAquaRing?: boolean;
     isTarShot?: boolean;
   isAuroraVeil: boolean;
@@ -117,6 +118,7 @@ export class Side implements State.Side {
     this.isFlowerGift = !!side.isFlowerGift;
     this.isFriendGuard = !!side.isFriendGuard;
     this.isPastelVeil = !!side.isPastelVeil;
+    this.isDiving = !!side.isDiving;
     this.isAquaRing = !!side.isAquaRing;
     this.isTarShot = !!side.isTarShot;
     this.isAuroraVeil = !!side.isAuroraVeil;

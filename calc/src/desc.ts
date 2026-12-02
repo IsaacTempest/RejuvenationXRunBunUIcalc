@@ -530,7 +530,7 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
     damage += Math.floor(defender.maxHP() * effectiveness / [0, 8, 6, 4][defenderSide.spikes]);
     texts.push('electrified Spikes');
   } else
-  if (!field.hasTerrain('Water') && ((!defender.hasType('Flying') && !defender.hasAbility('Magic Guard', 'Levitate') && !defender.hasItem('Air Balloon')) ||
+  if (!field.hasTerrain('Water', 'Murkwater') && ((!defender.hasType('Flying') && !defender.hasAbility('Magic Guard', 'Levitate') && !defender.hasItem('Air Balloon')) ||
         (!defender.hasType('Flying') && !defender.hasAbility('Magic Guard', 'Levitate') && defender.hasItem('Elemental Seed') && field.hasTerrain('Icy')))) {
         if ((defenderSide.spikes === 1) || (defenderSide.spikes === 0 && field.hasTerrain('Icy') && defender.hasItem('Elemental Seed'))) {
             damage += Math.floor(defender.maxHP() / 8);
@@ -567,7 +567,7 @@ export function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
-  if (field.defenderSide.isAquaRing) {
+  if (field.defenderSide.isAquaRing && !(field.hasTerrain('Murkwater') && defender.hasItem('Elemental Seed'))) {
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty', 'Water', 'Underwater') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');
   }
@@ -612,15 +612,6 @@ export function getEndOfTurn(
           texts.push(damage + ' ' + defender.ability + ' in ' + field.terrain);
       }
   }
-  else if (field.hasTerrain('Murkwater') && isGrounded(defender, field) && !defender.hasType('Poison', 'Steel') && !defender.hasAbility('Immunity', 'Magic Guard', 'Poison Heal', 'Toxic Boost', 'wonder Guard')) {
-      var poisonType = gen.types.get(toID('poison'))!;
-      var effectiveness = poisonType.effectiveness[defender.types[0]]! * (defender.types[1] ? poisonType.effectiveness[defender.types[1]] : 1)!;
-      damage -= Math.floor((effectiveness * defender.maxHP()) / 8);
-      if (defender.hasAbility('Dry Skin', 'Flame Body', 'Magma Armor', 'Water Absorb')) {
-          damage *= 2;
-      }
-      texts.push(damage + ' Murkwater field damage');
-  }
   else if (field.hasTerrain('Swamp') && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard')) {
       damage -= Math.floor(defender.maxHP() / 16);
       texts.push(damage + ' Swamp field damage while asleep');
@@ -646,9 +637,21 @@ export function getEndOfTurn(
       damage += Math.floor(defender.maxHP() / 8);
       texts.push(damage + 'hp recovery in Corrosive Mist');
   }
-  else if (field.hasTerrain('Murkwater') && defender.hasAbility('Dry Skin', 'Water Absorb') && isGrounded(defender, field)) {
+  if (field.hasTerrain('Murkwater') && isGrounded(defender, field)) {
+    if (!defender.hasType('Poison', 'Steel') && !field.defenderSide.isPastelVeil &&
+        !defender.hasAbility('Immunity', 'Magic Guard', 'Pastel Veil', 'Poison Heal', 'Surge Surfer', 'Toxic Boost', 'Wonder Guard')) {
+      const chart = gen.types.get(toID('Poison'))!.effectiveness;
+      const effectiveness = defender.types.reduce((value, type) => value * chart[type]!, 1);
+      const multiplier = (defender.hasAbility('Dry Skin', 'Flame Body', 'Magma Armor', 'Water Absorb') ? 2 : 1) *
+        (field.defenderSide.isDiving ? 4 : 1);
+      damage -= Math.floor(defender.maxHP() * effectiveness * multiplier / 8);
+      texts.push('Murkwater field damage');
+    }
+    if (defender.hasAbility('Poison Heal') ||
+        (defender.hasType('Poison') && defender.hasAbility('Dry Skin', 'Water Absorb'))) {
       damage += Math.floor(defender.maxHP() / 8);
-      texts.push(damage + 'hp recovery to pokemon with' + defender.ability + ' in ' + field.terrain);
+      texts.push('Murkwater ability recovery');
+    }
   }
   if (field.hasTerrain('Corrosive Mist') && defender.hasAbility('Dry Skin')) {
     if (defender.hasType('Poison')) damage += Math.floor(defender.maxHP() / 8);
@@ -776,7 +779,7 @@ export function getEndOfTurn(
 
   if (defender.hasStatus('psn')) {
     if (defender.hasAbility('Poison Heal')) {
-      if (field.hasTerrain('Corrosive') || (field.hasTerrain('Wasteland', 'Murkwater') && isGrounded(defender, field))) {
+      if (field.hasTerrain('Corrosive') || (field.hasTerrain('Wasteland') && isGrounded(defender, field))) {
           damage += Math.floor(defender.maxHP() / 4);
       }
       else {

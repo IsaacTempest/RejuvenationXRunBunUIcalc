@@ -82,6 +82,13 @@ export function calculateSMSSSV(
     if (move.named("Wave Crash")) move.recoil = [1, 4];
     for (const pokemon of [attacker, defender]) if (pokemon.hasItem("Elemental Seed")) pokemon.types = ["Water"];
   }
+  if (field.hasTerrain("Murkwater")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Sludge Wave", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasItem("Elemental Seed") && !pokemon.status && !pokemon.hasType("Poison", "Steel") &&
+          !pokemon.hasAbility("Immunity", "Pastel Veil")) pokemon.status = "psn";
+    }
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -376,7 +383,7 @@ export function calculateSMSSSV(
   }
   if (
     field.hasTerrain("Murkwater") &&
-    move.named("Mud Bomb", "Mud Shot", "Mud-Slap", "Thousand Waves")
+    move.named("Mud Barrage", "Mud Bomb", "Mud Shot", "Mud-Slap", "Thousand Waves")
   ) {
     type = "Water";
   }
@@ -400,7 +407,7 @@ export function calculateSMSSSV(
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   move.type = type;
-  if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
+  if (field.hasTerrain("Water", "Murkwater") && move.hasType("Ground")) return result;
   if (field.hasTerrain("Underwater") && move.hasType("Fire")) return result;
 
   if (field.hasTerrain("Glitch")) {
@@ -829,28 +836,10 @@ export function calculateSMSSSV(
       }
       break;
     case "Murkwater":
-      if (move.named("Sludge Wave", "Nature Power")) {
-        addedType = gen.types.get(toID("water"));
-        typeEffectiveness =
-          moveType *
-          addedType!.effectiveness[defender.types[0]]! *
-          (defender.types[1]
-            ? addedType!.effectiveness[defender.types[1]]!
-            : 1);
-        if (
-          defender.hasAbility("Water Absorb", "Dry Skin", "Storm Drain") ||
-          field.hasWeather("Harsh Sunshine")
-        ) {
-          typeEffectiveness *= 0;
-        }
-      } else if (move.hasType("Water") || move.named("Smack Down")) {
-        addedType = gen.types.get(toID("poison"));
-        typeEffectiveness =
-          moveType *
-          addedType!.effectiveness[defender.types[0]]! *
-          (defender.types[1]
-            ? addedType!.effectiveness[defender.types[1]]!
-            : 1);
+      if (move.named("Sludge Wave") || move.hasType("Water") || move.named("Apple Acid", "Smack Down")) {
+        addedType = gen.types.get(toID(move.named("Sludge Wave") ? "Water" : "Poison"));
+        typeEffectiveness *= addedType!.effectiveness[defender.types[0]]! *
+          (defender.types[1] ? addedType!.effectiveness[defender.types[1]]! : 1);
       }
       break;
     case "Short-Circuit 0.5":
@@ -3627,42 +3616,11 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Murkwater":
-      if (
-        move.hasType("Ground") &&
-        !move.named("Mud Shot", "Mud-Slap", "Thousand Waves", "Mud Bomb")
-      ) {
-        basePower *= 0;
-      } else if (
-        move.named(
-          "Mud Bomb",
-          "Mud Shot",
-          "Mud-Slap",
-          "Thousand Waves",
-          "Acid",
-          "Acid Spray",
-          "Brine",
-          "Smack Down"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Whirlpool",
-          "Blizzard",
-          "Glaciate",
-          "Subzero Slammer"
-        )
-      ) {
-        basePower *= 1.3;
-      }
-      if (move.hasType("Water")) {
-        basePower *= 1.5;
-      } else if (move.hasType("Poison")) {
-        basePower *= 1.5;
-      } else if (move.hasType("Electric") && isGrounded(defender, field)) {
-        basePower *= 1.3;
-      }
+      if (move.named("Mud Barrage", "Mud Bomb", "Mud Shot", "Mud-Slap", "Thousand Waves",
+          "Acid", "Acid Spray", "Brine", "Smack Down", "Apple Acid")) basePower *= 1.5;
+      if (move.named("Whirlpool", "Blizzard", "Glaciate", "Subzero Slammer")) basePower *= 1.3;
+      if (move.hasType("Water", "Poison")) basePower *= 1.5;
+      else if (move.hasType("Electric")) basePower *= 1.3;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4708,7 +4666,7 @@ function calculateBPModsSMSS(
   if (
     (move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
     (move.named("Brine") && defender.curHP() <= defender.maxHP() / 2) ||
-    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist"))) ||
+    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist", "Murkwater"))) ||
     (move.named("Venoshock") &&
       (defender.hasStatus("psn", "tox") ||
         field.hasTerrain(

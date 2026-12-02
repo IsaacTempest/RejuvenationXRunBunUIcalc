@@ -99,6 +99,7 @@ var Side = (function () {
         this.isFlowerGift = !!side.isFlowerGift;
         this.isFriendGuard = !!side.isFriendGuard;
         this.isPastelVeil = !!side.isPastelVeil;
+        this.isDiving = !!side.isDiving;
         this.isAquaRing = !!side.isAquaRing;
         this.isTarShot = !!side.isTarShot;
         this.isAuroraVeil = !!side.isAuroraVeil;
