@@ -61,6 +61,19 @@ export function calculateSMSSSV(
     });
     return results[1].range().reduce((a, b) => a + b, 0) > results[0].range().reduce((a, b) => a + b, 0) ? results[1] : results[0];
   }
+  if (field.hasTerrain("Chess Board")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Ancient Power", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) {
+      const boost = (stat: StatID) => { pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility("Contrary") ? -1 : pokemon.hasAbility("Simple") ? 2 : 1))); };
+      if (pokemon.chessPiece === "Queen" || pokemon.chessPiece === "Rook") { boost("def"); boost("spd"); }
+      if (pokemon.chessPiece === "Bishop") { boost("atk"); boost("spa"); }
+      if (pokemon.hasAbility("Stall", "Stance Change")) boost(pokemon.hasAbility("Stance Change") && pokemon.name.includes("Blade") ? "atk" : "def");
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Psychic"];
+    }
+    if (attacker.chessPiece === "King") move.priority++;
+    if (attacker.hasAbility("Merciless") && defender.curHP() < defender.maxHP() * 0.4) move.isCrit = true;
+    if (attacker.hasAbility("Klutz") && move.named("Ancient Power", "Barrage", "Psychic", "Secret Power", "Strength", "Continental Crush", "Shattered Psyche")) return new Result(gen, attacker, defender, move, field, 0, {attackerName: attacker.name, defenderName: defender.name, moveName: move.name});
+  }
   if (field.hasTerrain("Factory")) {
     if (move.named("Nature Power")) move = new Move(gen, "Gear Grind", {isCrit: move.isCrit});
     if (move.named("Steel Beam")) move.fieldRecoil = [1, 4];
@@ -156,7 +169,7 @@ export function calculateSMSSSV(
     return result;
   }
   var breaksProtect =
-    move.breaksProtect ||
+    move.breaksProtect || (field.hasTerrain("Chess Board") && move.named("Kowtow Cleave")) ||
     move.isZ ||
     attacker.isDynamaxed ||
     (attacker.hasAbility("Unseen Fist") && move.flags.contact);
@@ -487,7 +500,7 @@ export function calculateSMSSSV(
     (move.named("Dream Eater") &&
       !(defender.hasStatus("slp") || defender.hasAbility("Comatose"))) ||
     (move.named("Steel Roller") && !field.terrain) ||
-    (move.named("Poltergeist") && !defender.item)
+    (move.named("Poltergeist") && !defender.item && !field.hasTerrain("Chess Board"))
   ) {
     return result;
   }
@@ -662,13 +675,14 @@ export function calculateSMSSSV(
       addedType = gen.types.get(toID("rock"));
       if (
         move.named(
-          "AncientPower",
+          "Ancient Power",
+          "Barrage",
           "Nature Power",
           "Psychic",
-          "SecretPower",
+          "Secret Power",
           "Strength",
           "Continental Crush",
-          "Sahttered Psyche"
+          "Shattered Psyche"
         ) &&
         field.hasTerrain("Chess Board")
       ) {
@@ -1325,7 +1339,7 @@ export function calculateSMSSSV(
   var isSpread =
     field.gameType !== "Singles" &&
     ["allAdjacent", "allAdjacentFoes"].includes(move.target);
-  if (isSpread) {
+  if (isSpread && !(field.hasTerrain("Chess Board") && attacker.chessPiece === "Knight")) {
     baseDamage = pokeRound(OF32(baseDamage * 3072) / 4096); // These might be wrongly put - maybe 4096 need to go in OF32
   }
   if (attacker.hasAbility("Parental Bond (Child)")) {
@@ -1382,7 +1396,7 @@ export function calculateSMSSSV(
   var protect = false;
   if (
     field.defenderSide.isProtected &&
-    (attacker.isDynamaxed ||
+    ((field.hasTerrain("Chess Board") && move.named("Kowtow Cleave")) || attacker.isDynamaxed ||
       (move.isZ && attacker.item && attacker.item.includes(" Z")))
   ) {
     protect = true;
@@ -2949,7 +2963,7 @@ function calculateBasePowerSMSS(
     case "Chess Board":
       if (
         move.named(
-          "Ancient Power",
+          "Ancient Power", "Barrage",
           "Psychic",
           "Secret Power",
           "Strength",
@@ -2962,20 +2976,12 @@ function calculateBasePowerSMSS(
           "Nature Power",
           "Shadow Sneak",
           "Smart Strike",
-          "Sucker Punch"
+          "Sucker Punch", "Kowtow Cleave", "Thunderclap", "Upper Hand"
         )
       ) {
         basePower *= 1.5;
       }
-      if (
-        move.named(
-          "Stomping Tantrum",
-          "Tectonic Rage",
-          "Splintered Stormshards"
-        )
-      ) {
-        basePower *= 1.3;
-      }
+      if (move.named("Barrage")) basePower *= 2;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -5455,37 +5461,17 @@ function calculateFinalModsSMSS(
     desc.attackerAbility = attacker.ability;
   }
   if (field.hasTerrain("Chess Board")) {
-    if (
-      move.named(
-        "Ancient Power",
-        "Psychic",
-        "Secret Power",
-        "Strength",
-        "Continental Crush",
-        "Shattered Psyche"
-      ) &&
-      defender.hasAbility("Oblivious", "Simple", "Unaware", "Klutz")
-    ) {
-      finalMods.push(8192);
-      desc.defenderAbility = defender.ability;
-    } else if (
-      move.named(
-        "Ancient Power",
-        "Psychic",
-        "Secret Power",
-        "Strength",
-        "Continental Crush",
-        "Shattered Psyche"
-      ) &&
-      defender.hasAbility(
-        "Adaptability",
-        "Synchronize",
-        "Anticipation",
-        "Telepathy"
-      )
-    ) {
-      finalMods.push(2048);
-      desc.defenderAbility = defender.ability;
+    if (attacker.chessPiece === "Queen" && !attacker.hasAbility("Queenly Majesty")) finalMods.push(6144);
+    if (attacker.chessPiece === "Knight") {
+      if (defender.chessPiece === "Queen") finalMods.push(12288);
+      if (field.gameType !== "Singles" && ["allAdjacent", "allAdjacentFoes"].includes(move.target)) finalMods.push(5120);
+    }
+    if (attacker.hasAbility("Illusion") && attacker.abilityOn || attacker.hasAbility("Gorilla Tactics", "Reckless")) finalMods.push(4915);
+    if (attacker.hasAbility("Competitive")) finalMods.push(Math.floor(4096 * (1 + Math.min(1, (1 - attacker.curHP() / attacker.maxHP()) / 0.8))));
+    if (move.named("Ancient Power", "Barrage", "Psychic", "Secret Power", "Strength", "Continental Crush", "Shattered Psyche")) {
+      const resistant = defender.hasAbility("Adaptability", "Synchronize", "Anticipation", "Telepathy");
+      if (resistant && !defender.isConfused) finalMods.push(2048);
+      else if (!resistant && (defender.isConfused || defender.hasAbility("Defeatist", "Oblivious", "Simple", "Unaware", "Klutz"))) finalMods.push(8192);
     }
   }
   if (

@@ -8,6 +8,8 @@ export namespace State {
     abilityOn?: boolean;
     isDynamaxed?: boolean;
     isSaltCure?: boolean;
+    chessPiece?: 'Queen' | 'Pawn' | 'King' | 'Rook' | 'Bishop' | 'Knight';
+    isConfused?: boolean;
     alliesFainted?: number;
     item?: I.ItemName;
     gender?: I.GenderName;

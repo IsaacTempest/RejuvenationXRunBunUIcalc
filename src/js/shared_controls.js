@@ -939,6 +939,8 @@ function createPokemon(pokeInfo) {
 			evs: evs,
 			isDynamaxed: isDynamaxed,
 			isSaltCure: pokeInfo.find(".saltcure").is(":checked"),
+            chessPiece: pokeInfo.find(".chess-piece").val() || undefined,
+            isConfused: pokeInfo.find(".confused").is(":checked"),
 			alliesFainted: parseInt(pokeInfo.find(".alliesFainted").val()),
 			teraType: teraType,
 			boosts: boosts,

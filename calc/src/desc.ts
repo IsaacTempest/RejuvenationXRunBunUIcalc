@@ -279,6 +279,12 @@ export function getKOChance(
   if (move.timesUsed === undefined) move.timesUsed = 1;
   if (move.timesUsedWithMetronome === undefined) move.timesUsedWithMetronome = 1;
 
+  if (field.hasTerrain('Chess Board') && defender.chessPiece === 'Pawn' &&
+      defender.curHP() === defender.maxHP() && move.hits === 1 &&
+      !field.defenderSide.isSR && !field.defenderSide.spikes && !field.defenderSide.steelsurge &&
+      damage[damage.length - 1] >= defender.curHP()) {
+    return {chance: 0, n: 1, text: 'survives the hit as a Pawn (Focus Sash effect; residual damage may KO)'};
+  }
   if (damage[0] >= defender.maxHP() && move.timesUsed === 1 && move.timesUsedWithMetronome === 1) {
     return {chance: 1, n: 1, text: 'guaranteed OHKO'};
   }
