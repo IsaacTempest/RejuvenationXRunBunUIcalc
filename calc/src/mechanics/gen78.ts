@@ -53,6 +53,10 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ) {
+  if (field.hasTerrain("Haunted")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Phantom Force", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ghost"];
+  }
   if (field.hasTerrain("Dimensional")) {
     if (!field.hasWeather("Shadow Sky")) field.weather = undefined;
     if (move.named("Nature Power")) move = new Move(gen, "Dark Pulse", {isCrit: move.isCrit});
@@ -424,6 +428,7 @@ export function calculateSMSSSV(
   if (move.named("Terrain Pulse") && isGrounded(attacker, field)) {
     if (field.overlay) type = field.overlay === "Psychic" ? "Psychic" : field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
+    else if (field.hasTerrain("Haunted")) type = "Ghost";
     else if (field.hasTerrain("Dimensional")) type = "Dark";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
@@ -1063,6 +1068,12 @@ export function calculateSMSSSV(
       value * (type === "Ground" ? 1 : chart[type]!), 1);
   }
 
+  if (field.hasTerrain("Haunted")) {
+    if (move.hasType("Ghost") || move.named("Spirit Break")) typeEffectiveness = defender.types.reduce((value, t) => value *
+      (move.hasType("Ghost") && t === "Normal" ? 1 : move.named("Spirit Break") && t === "Ghost" ? 2 : getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity)), 1);
+    if (move.named("Fire Spin", "Flame Burst", "Flame Charge", "Inferno")) typeEffectiveness *= defender.types.reduce((value, t) => value *
+      (t === "Normal" ? 1 : gen.types.get(toID("Ghost"))!.effectiveness[t]!), 1);
+  }
   if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
   if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return result;
@@ -1184,7 +1195,7 @@ export function calculateSMSSSV(
     result.damage = lostHP;
     return result;
   }
-  var fixedDamage = field.hasTerrain("Frozen Dimensional", "Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
+  var fixedDamage = field.hasTerrain("Haunted") && move.named("Night Shade") ? Math.floor(attacker.level * 1.5) : field.hasTerrain("Frozen Dimensional", "Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
   if (fixedDamage) {
     if (attacker.hasAbility("Parental Bond")) {
       result.damage = [fixedDamage, fixedDamage];
@@ -4804,7 +4815,7 @@ function calculateBPModsSMSS(
     desc.isBattery = true;
   }
   if (field.attackerSide.isPowerSpot) {
-    bpMods.push(field.hasTerrain("Psychic") ? 6144 : 5325);
+    bpMods.push(field.hasTerrain("Psychic", "Haunted") ? 6144 : 5325);
     desc.isPowerSpot = true;
   }
   if (

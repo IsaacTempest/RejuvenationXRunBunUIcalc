@@ -551,6 +551,13 @@ export function getEndOfTurn(
 ) {
   let damage = 0;
   const texts = [];
+  if (field.defenderSide.isNightmare && defender.hasStatus('slp') && !defender.hasAbility('Magic Guard')) {
+    damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Haunted') ? 3 : 4)); texts.push('Nightmare');
+  }
+  if (field.hasTerrain('Haunted')) {
+    if (defender.hasStatus('slp') && !defender.hasType('Ghost') && !defender.hasAbility('Magic Guard')) { damage -= Math.floor(defender.maxHP() / 16); texts.push('haunted dreams'); }
+    if (defender.hasAbility('Soul Eater')) { damage += Math.floor(defender.maxHP() / 16); texts.push('Soul Eater'); }
+  }
   if (field.hasTerrain('Dimensional') && field.defenderSide.isHealBlocked && !defender.hasAbility('Magic Guard')) {
     damage -= Math.floor(defender.maxHP() / 16); texts.push('Heal Block');
   }
@@ -810,7 +817,7 @@ export function getEndOfTurn(
   }
 
   if (!defender.hasAbility('Magic Guard') && TRAPPING.includes(move.name)) {
-    if ((field.hasTerrain('Electric') && move.named('Thunder Cage')) || (field.hasTerrain('Burning') && move.named('Fire Spin')) || (field.hasTerrain('Burning') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Desert') && move.named('Sand Tomb')) || (field.hasTerrain('Dragon\'s Den') && move.named('Magma Storm')) || (field.hasTerrain('Water', 'Underwater') && move.named('Whirlpool'))) {
+    if ((field.hasTerrain('Electric') && move.named('Thunder Cage')) || (field.hasTerrain('Burning', 'Haunted') && move.named('Fire Spin')) || (field.hasTerrain('Burning') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) || (field.hasTerrain('Desert') && move.named('Sand Tomb')) || (field.hasTerrain('Dragon\'s Den') && move.named('Magma Storm')) || (field.hasTerrain('Water', 'Underwater') && move.named('Whirlpool'))) {
       damage -= Math.floor(defender.maxHP() / 6);
       texts.push(damage + ' ' + move.name + ' trapping damage in ' + field.terrain);
     }

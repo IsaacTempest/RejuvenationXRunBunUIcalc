@@ -264,6 +264,11 @@ export function checkInfiltrator(pokemon: Pokemon, affectedSide: Side) {
 }
 
 export function checkSeedBoost(pokemon: Pokemon, field: Field) {
+    if (field.hasTerrain('Haunted') && pokemon.hasItem('Magical Seed')) {
+      for (const stat of ['def', 'spd'] as const) pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : pokemon.hasAbility('Simple') ? 2 : 1)));
+      if (!pokemon.status && !pokemon.hasType('Fire') && !pokemon.hasAbility('Water Veil', 'Water Bubble', 'Comatose')) pokemon.status = 'brn';
+      return;
+    }
     if (field.hasTerrain('Dimensional') && pokemon.hasItem('Magical Seed')) {
       pokemon.boosts.def = Math.max(-6, Math.min(6, pokemon.boosts.def + (pokemon.hasAbility('Contrary') ? -1 : 1)));
       return;

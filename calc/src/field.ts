@@ -98,6 +98,7 @@ export class Side implements State.Side {
     isAquaRing?: boolean;
     isTarShot?: boolean;
     isHealBlocked?: boolean;
+    isNightmare?: boolean;
   isAuroraVeil: boolean;
   isBattery: boolean;
   isPowerSpot: boolean;
@@ -127,6 +128,7 @@ export class Side implements State.Side {
     this.isAquaRing = !!side.isAquaRing;
     this.isTarShot = !!side.isTarShot;
     this.isHealBlocked = !!side.isHealBlocked;
+    this.isNightmare = !!side.isNightmare;
     this.isAuroraVeil = !!side.isAuroraVeil;
     this.isBattery = !!side.isBattery;
     this.isPowerSpot = !!side.isPowerSpot;
