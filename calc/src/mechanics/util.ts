@@ -114,7 +114,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
     ((pokemon.hasAbility('Protosynthesis') &&
       (weather.includes('Sun') || pokemon.hasItem('Booster Energy'))) ||
       (pokemon.hasAbility('Quark Drive') &&
-        (terrain === 'Electric' || field.overlay === 'Electric' || pokemon.hasItem('Booster Energy'))))
+        ((terrain === 'Electric' || terrain === 'Glitch') || field.overlay === 'Electric' || pokemon.hasItem('Booster Energy'))))
   ) {
     speedMods.push(6144);
   }
@@ -230,7 +230,7 @@ export function checkIntimidate(gen: Generation, source: Pokemon, target: Pokemo
 
 export function checkDownload(source: Pokemon, target: Pokemon, wonderRoomActive?: boolean, field?: Field) {
   if (source.hasAbility('Download')) {
-    if ((field?.terrain || '').startsWith('Short-Circuit')) {
+    if (field?.hasTerrain('Glitch') || (field?.terrain || '').startsWith('Short-Circuit')) {
       source.boosts.atk = Math.min(6, source.boosts.atk + 1);
       source.boosts.spa = Math.min(6, source.boosts.spa + 1);
       return;

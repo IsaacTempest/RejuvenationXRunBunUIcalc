@@ -106,6 +106,17 @@ export function calculateSMSSSV(
       if (pokemon.hasAbility("Defragment")) for (const stat of ["def", "spd"] as const) pokemon.boosts[stat] = Math.min(6, pokemon.boosts[stat] + 1);
     }
   }
+  if (field.hasTerrain("Glitch")) {
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry", "RKS System", "Quark Drive") || pokemon.hasItem("Synthetic Seed")) pokemon.types = ["???"];
+      if (pokemon.name.includes("Genesect")) {
+        if (pokemon.hasItem("Douse Drive")) pokemon.ability = "Water Absorb" as AbilityName;
+        if (pokemon.hasItem("Shock Drive")) pokemon.ability = "Motor Drive" as AbilityName;
+        if (pokemon.hasItem("Burn Drive")) pokemon.ability = "Flash Fire" as AbilityName;
+      }
+    }
+    if (defender.name.includes("Genesect") && defender.hasItem("Chill Drive") && move.hasType("Ice")) return new Result(gen, attacker, defender, move, field, 0, {attackerName: attacker.name, defenderName: defender.name, moveName: move.name});
+  }
   if (field.hasTerrain("Factory")) {
     if (move.named("Nature Power")) move = new Move(gen, "Gear Grind", {isCrit: move.isCrit});
     if (move.named("Steel Beam")) move.fieldRecoil = [1, 4];
@@ -438,7 +449,7 @@ export function calculateSMSSSV(
   ) {
     type = "Fairy";
   }
-  if (field.hasTerrain("Glitch") && move.hasType("Dark", "Steel", "Fairy")) {
+  if (field.hasTerrain("Glitch") && move.hasType("Fairy")) {
     type = "Normal";
   }
   if (field.hasTerrain("Ashen Beach") && move.named("Strength")) {
@@ -449,6 +460,7 @@ export function calculateSMSSSV(
     else if (field.hasTerrain("Misty")) type = "Fairy";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
+    else if (field.hasTerrain("Glitch")) type = "???";
     else if ((field.terrain || "").startsWith("Short-Circuit")) type = "Electric";
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
@@ -459,6 +471,7 @@ export function calculateSMSSSV(
     if (
       move.hasType(
         "Normal",
+        "Steel",
         "Fighting",
         "Ghost",
         "Poison",
@@ -1053,21 +1066,8 @@ export function calculateSMSSSV(
     if (move.hasType("Ice") && defender.hasType("Fire")) {
       typeEffectiveness *= 2;
     }
-    if (move.hasType("Dragon")) {
-      if (typeEffectiveness === 0) {
-        typeEffectiveness =
-          gen.types.get(toID(move.type))!.effectiveness[defender.types[0]]! +
-          (defender.types[1]
-            ? gen.types.get(toID(move.type))!.effectiveness[defender.types[1]]!
-            : 1);
-      }
-      if (defender.hasType("Steel")) {
-        typeEffectiveness *= 2;
-      }
-      if (defender.hasType("Dragon")) {
-        typeEffectiveness /= 2;
-      }
-    }
+    if (move.hasType("Dragon")) typeEffectiveness = 1;
+    if (move.hasType("Ghost", "Dark") && defender.hasType("Steel")) typeEffectiveness *= 0.5;
     if (move.hasType("Ghost") && defender.hasType("Psychic")) {
       typeEffectiveness = 0;
     }
@@ -4220,6 +4220,7 @@ function calculateAttackSMSS(
     attack = pokeRound((attack * 3) / 2);
     desc.attackerAbility = attacker.ability;
   }
+  if (field.hasTerrain("Glitch") && move.category === "Special") attack = glitchSpecial(gen, attackSource, isCritical, true, defender.hasAbility("Unaware"));
   var atMods = calculateAtModsSMSS(gen, attacker, defender, move, field, desc);
   attack = OF16(
     Math.max(1, pokeRound((attack * chainMods(atMods, 410, 131072)) / 4096))
@@ -4363,14 +4364,12 @@ function calculateAtModsSMSS(
     desc.attackerAbility = attacker.ability;
   }
   if (attacker.hasAbility("Quark Drive") &&
-      (field.hasTerrain("Electric") || field.overlay === "Electric" || attacker.hasItem("Booster Energy")) &&
+      (field.hasTerrain("Electric", "Glitch") || field.overlay === "Electric" || attacker.hasItem("Booster Energy")) &&
       getMostProficientStat(attacker, gen) === (move.category === "Physical" ? "atk" : "spa")) {
     atMods.push(5325);
     desc.attackerAbility = attacker.ability;
   }
-  if (attacker.hasItem("Eviolite") && field.hasTerrain("Glitch")) {
-    atMods.push(6144);
-  } else if (
+  if (
     attacker.hasItem("Elemental Seed") &&
     field.hasTerrain("Electric") &&
     move.hasType("Electric")
@@ -4415,6 +4414,7 @@ function calculateAtModsSMSS(
     atMods.push(2048);
     desc.defenderAbility = defender.ability;
   }
+  if (!(field.hasTerrain("Glitch") && move.category === "Special")) {
   if (
     (attacker.hasItem("Thick Club") &&
       attacker.named(
@@ -4441,6 +4441,7 @@ function calculateAtModsSMSS(
   ) {
     atMods.push(6144);
     desc.attackerItem = attacker.item;
+  }
   }
   return atMods;
 }
@@ -4491,6 +4492,7 @@ function calculateDefenseSMSS(
     desc.defenseBoost =
       defender.boosts[defenseStat as keyof typeof defender.boosts];
   }
+  if (field.hasTerrain("Glitch") && !hitsPhysical) defense = glitchSpecial(gen, defender, isCritical, false, attacker.hasAbility("Unaware"));
   if (field.hasWeather("Sand") && defender.hasType("Rock") && !hitsPhysical) {
     defense = pokeRound((defense * 3) / 2);
     desc.weather = field.weather;
@@ -4529,7 +4531,7 @@ function calculateDfModsSMSS(
   }
   var dfMods = [];
   if (defender.hasAbility("Quark Drive") &&
-      (field.hasTerrain("Electric") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
+      (field.hasTerrain("Electric", "Glitch") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
       getMostProficientStat(defender, gen) === (hitsPhysical ? "def" : "spd")) {
     dfMods.push(5325);
     desc.defenderAbility = defender.ability;
@@ -4624,6 +4626,7 @@ function calculateDfModsSMSS(
     dfMods.push(8192);
     desc.defenderAbility = defender.ability;
   }
+  if (!(field.hasTerrain("Glitch") && !hitsPhysical)) {
   if (
     (defender.hasItem("Eviolite") &&
       ((_a = gen.species.get(toID(defender.name))) === null || _a === void 0
@@ -4651,6 +4654,7 @@ function calculateDfModsSMSS(
   ) {
     dfMods.push(8192);
     desc.defenderItem = defender.item;
+  }
   }
   return dfMods;
 }
@@ -4878,4 +4882,20 @@ function hasTerrainSeed(pokemon: Pokemon) {
     pokemon.hasItem("Grassy Seed") ||
     pokemon.hasItem("Psychic Seed")
   );
+}
+
+// Glitch unifies the two special stats after stages and held-item modifiers.
+function glitchSpecial(gen: Generation, pokemon: Pokemon, critical: boolean, offense: boolean, unaware: boolean): number {
+  const value = (stat: 'spa' | 'spd') => {
+    let n = unaware || critical && (offense ? pokemon.boosts[stat] < 0 : pokemon.boosts[stat] > 0) ? pokemon.rawStats[stat] : pokemon.stats[stat];
+    if (stat === 'spa') {
+      if (pokemon.hasItem('Choice Specs')) n = pokeRound(n * 1.5);
+      if (pokemon.hasItem('Deep Sea Tooth') && pokemon.named('Clamperl') || pokemon.hasItem('Light Ball') && pokemon.name.includes('Pikachu')) n *= 2;
+    } else {
+      if (pokemon.hasItem('Assault Vest') || pokemon.hasItem('Eviolite') && gen.species.get(toID(pokemon.name))?.nfe) n = pokeRound(n * 1.5);
+      if (pokemon.hasItem('Deep Sea Scale') && pokemon.named('Clamperl')) n *= 2;
+    }
+    return n;
+  };
+  return Math.max(value('spa'), value('spd'));
 }
