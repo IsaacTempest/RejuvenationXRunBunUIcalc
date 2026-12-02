@@ -1131,7 +1131,7 @@ export function calculateSMSSSV(
       defender.hasAbility("Levitate")) ||
     (move.flags.bullet &&
       (defender.hasAbility("Bulletproof") ||
-        (defender.boosts.def > 0 && field.hasTerrain("Rocky")))) ||
+        (defender.boosts.def > 0 && field.hasTerrain("Rocky") && !attacker.hasAbility("Hotshot")))) ||
     (move.flags.sound &&
       !move.named("Clangorous Soul") &&
       defender.hasAbility("Soundproof")) ||
@@ -3871,8 +3871,6 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
       }
       if (move.hasType("Rock")) {
         basePower *= 1.5;
@@ -5128,7 +5126,7 @@ function calculateAtModsSMSS(
     (attacker.hasAbility("Rocky Payload") && move.hasType("Rock")) ||
     (attacker.hasAbility("Sharpness") && move.flags.slicing)
   ) {
-    atMods.push(6144);
+    atMods.push(attacker.hasAbility("Rocky Payload") && field.hasTerrain("Rocky") ? 8192 : 6144);
     desc.attackerAbility = attacker.ability;
   } else if (attacker.hasAbility("Steelworker") && move.hasType("Steel")) {
     if (field.hasTerrain("Factory")) {
