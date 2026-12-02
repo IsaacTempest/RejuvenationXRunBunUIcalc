@@ -98,6 +98,14 @@ export function calculateSMSSSV(
     if (attacker.hasAbility("Merciless") && defender.curHP() < defender.maxHP() * 0.4) move.isCrit = true;
     if (attacker.hasAbility("Klutz") && move.named("Ancient Power", "Barrage", "Psychic", "Secret Power", "Strength", "Continental Crush", "Shattered Psyche")) return new Result(gen, attacker, defender, move, field, 0, {attackerName: attacker.name, defenderName: defender.name, moveName: move.name});
   }
+  if ((field.terrain || "").startsWith("Short-Circuit")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Discharge", {isCrit: move.isCrit});
+    if (move.named("Steel Beam")) move.fieldRecoil = [1, 1];
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Electric"];
+      if (pokemon.hasAbility("Defragment")) for (const stat of ["def", "spd"] as const) pokemon.boosts[stat] = Math.min(6, pokemon.boosts[stat] + 1);
+    }
+  }
   if (field.hasTerrain("Factory")) {
     if (move.named("Nature Power")) move = new Move(gen, "Gear Grind", {isCrit: move.isCrit});
     if (move.named("Steel Beam")) move.fieldRecoil = [1, 4];
@@ -441,6 +449,7 @@ export function calculateSMSSSV(
     else if (field.hasTerrain("Misty")) type = "Fairy";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
+    else if ((field.terrain || "").startsWith("Short-Circuit")) type = "Electric";
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   move.type = type;
@@ -904,6 +913,7 @@ export function calculateSMSSSV(
     case "Short-Circuit 2":
       if (
         move.named(
+          "Steel Beam",
           "Flash Cannon",
           "Gear Grind",
           "Gyro Ball",
@@ -3155,57 +3165,12 @@ function calculateBasePowerSMSS(
     case "Short-Circuit 0.8":
     case "Short-Circuit 1.2":
     case "Short-Circuit 1.5":
-      if (
-        move.named(
-          "Flash Cannon",
-          "Gear Grind",
-          "Gyro Ball",
-          "Magnet Bomb",
-          "Magnet Bomb",
-          "Muddy Water",
-          "Surf",
-          "Dazzling Gleam",
-          "Hydro Vortex"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Night Slash",
-          "Dark Pulse",
-          "Night Daze",
-          "Shadow Ball",
-          "Shadow Bone",
-          "Shadow Claw",
-          "Shadow Force",
-          "Shadow Punch",
-          "Shadow Sneak",
-          "Charge Beam",
-          "Discharge",
-          "Nature Power",
-          "Parabolic Charge",
-          "Wild Charge",
-          "Gigavolt Havoc"
-        )
-      ) {
-        basePower *= 1.3;
-      } else if (move.named("Light That Burns the Sky")) {
-        basePower *= 0.5;
-      }
-      if (move.hasType("Electric")) {
-        if (field.hasTerrain("Short-Circuit 0.5")) {
-          basePower *= 0.5;
-        } else if (field.hasTerrain("Short-Circuit 0.8")) {
-          basePower *= 0.8;
-        } else if (field.hasTerrain("Short-Circuit 1.2")) {
-          basePower *= 1.2;
-        } else if (field.hasTerrain("Short-Circuit 1.5")) {
-          basePower *= 1.5;
-        } else if (field.hasTerrain("Short-Circuit 2")) {
-          basePower *= 2;
-        }
-      }
+      if (move.named("Steel Beam")) basePower *= 1.667;
+      if (move.named("Flash Cannon", "Gear Grind", "Gyro Ball", "Magnet Bomb", "Muddy Water", "Surf", "Dazzling Gleam", "Hydro Vortex", "Lumina Crash", "Super U.M.D. Move")) basePower *= 1.5;
+      if (move.named("Night Slash", "Dark Pulse", "Night Daze", "Phantom Force", "Shadow Ball", "Shadow Bone", "Shadow Claw", "Shadow Force", "Shadow Punch", "Shadow Sneak")) basePower *= 1.3;
+      if (move.named("Aura Wheel", "Charge Beam", "Discharge", "Overdrive", "Parabolic Charge", "Wild Charge", "Gigavolt Havoc", "Splintered Stormshards") || move.named("Super U.M.D. Move") && move.category === "Special") basePower *= 1.3;
+      if (move.named("Light That Burns the Sky")) basePower *= 0.5;
+      if (move.hasType("Electric")) basePower *= field.overlay === "Electric" ? 2 : Number(field.terrain!.split(" ")[1]);
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4349,7 +4314,7 @@ function calculateAtModsSMSS(
     (move.category === "Special" &&
       (attacker.abilityOn || field.hasTerrain("Electric")) &&
       attacker.hasAbility("Plus", "Minus")) ||
-    (field.hasTerrain(
+    (move.category === "Special" && field.hasTerrain(
       "Short-Circuit 0.5",
       "Short-Circuit 0.8",
       "Short-Circuit 1.2",
