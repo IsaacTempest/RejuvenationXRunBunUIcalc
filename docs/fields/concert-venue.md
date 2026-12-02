@@ -1,0 +1,4 @@
+# Concert Venue
+Source: https://rejuvenation.wiki.gg/wiki/Concert_Venue (indexed wiki checked 2026-12-01).
+Hype is explicitly selected (No/Low/Hyped/Super), preserved by clone. Implements sound/named move boosts, extreme damage rolls, standard listed variable-power extrema, 80 BP Technician threshold, entry boosts, Normal Mimicry/Terrain Pulse, Hyper Voice Nature Power and Synthetic Seed's Special Attack + Helping Hand. Super Hype uses the move's existing Metronome repeat counter.
+Hype changes after actions are not automatically simulated; select the current stage. Sleep is cleared at Hyped+; wake-up HP loss and Comatose suppression are not simulated (set current HP/status manually). Fever Pitch extrema await confirmed move data. Status moves, duration changes and entry-triggered Hype changes use manual controls. Variable-power item moves still respect existing engine failure checks. Shelter is integrated separately.

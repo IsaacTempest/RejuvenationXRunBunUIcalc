@@ -1040,6 +1040,7 @@ function createField() {
 		});
 	};
 	return new calc.Field({
+		concertHype: Number($("#concertHype").val()),
 		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined,
 		isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
 		isBeadsOfRuin: isBeadsOfRuin, isTabletsOfRuin: isTabletsOfRuin,

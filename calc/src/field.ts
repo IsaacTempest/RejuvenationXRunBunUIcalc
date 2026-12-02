@@ -2,6 +2,7 @@ import {State} from './state';
 import {GameType, Weather, Terrain} from './data/interface';
 
 export class Field implements State.Field {
+  concertHype: number;
   gameType: GameType;
   weather?: Weather;
   terrain?: Terrain;
@@ -20,6 +21,7 @@ export class Field implements State.Field {
   defenderSide: Side;
 
   constructor(field: Partial<State.Field> = {}) {
+    this.concertHype = Math.max(0, Math.min(3, field.concertHype ?? 1));
     this.gameType = field.gameType || 'Singles';
     this.terrain = field.terrain;
     this.overlay = field.overlay;
@@ -54,6 +56,7 @@ export class Field implements State.Field {
 
   clone() {
     return new Field({
+      concertHype: this.concertHype,
       gameType: this.gameType,
       weather: this.weather,
       terrain: this.terrain,

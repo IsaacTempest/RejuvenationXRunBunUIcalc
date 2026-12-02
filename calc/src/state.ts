@@ -35,6 +35,7 @@ export namespace State {
   }
 
   export interface Field {
+    concertHype?: number;
     gameType: I.GameType;
     weather?: I.Weather;
     terrain?: I.Terrain;

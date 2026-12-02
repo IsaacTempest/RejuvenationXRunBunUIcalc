@@ -53,6 +53,19 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ): Result {
+  if (field.hasTerrain("Concert Venue")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Hyper Voice", {isCrit: move.isCrit});
+    if (move.named("Terrain Pulse")) move.type = "Normal";
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Normal"];
+      if (pokemon.hasAbility("Heavy Metal", "Punk Rock", "Rock Head", "Solid Rock", "Soundproof")) pokemon.boosts.def = Math.min(6, pokemon.boosts.def + 1);
+      if (field.concertHype >= 1 && pokemon.hasAbility("Emergency Exit", "Run Away")) pokemon.boosts.spe = Math.min(6, pokemon.boosts.spe + 1);
+      if (field.concertHype >= 2 && pokemon.hasAbility("Rattled")) pokemon.boosts.spe = Math.min(6, pokemon.boosts.spe + 2);
+      if (field.concertHype >= 2 && pokemon.status === 'slp') pokemon.status = '';
+    }
+    if (attacker.hasItem("Synthetic Seed")) field.attackerSide.isHelpingHand = true;
+    if (defender.hasItem("Synthetic Seed")) field.defenderSide.isHelpingHand = true;
+  }
   if (field.hasTerrain("Colosseum") && move.named("Nature Power")) move = new Move(gen, "Beat Up", {isCrit: move.isCrit});
   if (move.named("Beat Up")) {
     const party = field.attackerSide.beatUpParty;
@@ -181,7 +194,7 @@ export function calculateSMSSSV(
   };
   var result = new Result(gen, attacker, defender, move, field, 0, desc);
   if (move.category === "Status" && !move.named("Nature Power")) {
-    return result;
+    return concertRoll(result);
   }
   var breaksProtect =
     move.breaksProtect ||
@@ -190,7 +203,7 @@ export function calculateSMSSSV(
     (attacker.hasAbility("Unseen Fist") && move.flags.contact);
   if (field.defenderSide.isProtected && !breaksProtect) {
     desc.isProtected = true;
-    return result;
+    return concertRoll(result);
   }
   var defenderIgnoresAbility = defender.hasAbility(
     "Full Metal Body",
@@ -435,7 +448,7 @@ export function calculateSMSSSV(
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   move.type = type;
-  if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
+  if (field.hasTerrain("Water") && move.hasType("Ground")) return concertRoll(result);
 
   if (field.hasTerrain("Glitch")) {
     if (
@@ -517,14 +530,14 @@ export function calculateSMSSSV(
     (move.named("Steel Roller") && !field.terrain) ||
     (move.named("Poltergeist") && !defender.item)
   ) {
-    return result;
+    return concertRoll(result);
   }
   if (
     (field.hasWeather("Harsh Sunshine") && move.hasType("Water")) ||
     (field.hasWeather("Heavy Rain") && move.hasType("Fire"))
   ) {
     desc.weather = field.weather;
-    return result;
+    return concertRoll(result);
   }
   if (
     field.hasWeather("Strong Winds") &&
@@ -1109,7 +1122,7 @@ export function calculateSMSSSV(
 
   if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
-  if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return result;
+  if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return concertRoll(result);
   if (field.hasTerrain("Sky")) {
     if (move.named("Bonemerang") || attacker.hasAbility("Long Reach")) {
       typeEffectiveness = defender.types.reduce((value, t) => value * (t === "Flying" ? 2 :
@@ -1142,7 +1155,7 @@ export function calculateSMSSSV(
     if (extra) typeEffectiveness *= defender.types.reduce((value, t) => value * gen.types.get(toID(extra))!.effectiveness[t]!, 1);
   }
   if (typeEffectiveness === 0) {
-    return result;
+    return concertRoll(result);
   }
   if (
     (defender.hasAbility("Wonder Guard") && typeEffectiveness <= 1) ||
@@ -1185,7 +1198,7 @@ export function calculateSMSSSV(
     (move.hasType("Ground") && defender.hasAbility("Earth Eater"))
   ) {
     desc.defenderAbility = defender.ability;
-    return result;
+    return concertRoll(result);
   }
   if (
     move.hasType("Ground") &&
@@ -1194,7 +1207,7 @@ export function calculateSMSSSV(
     defender.hasItem("Air Balloon")
   ) {
     desc.defenderItem = defender.item;
-    return result;
+    return concertRoll(result);
   }
   if (
     move.hasType("Ground") &&
@@ -1210,7 +1223,7 @@ export function calculateSMSSSV(
     )
   ) {
     desc.defenderItem = defender.item;
-    return result;
+    return concertRoll(result);
   }
   if (
     move.priority > 0 &&
@@ -1218,7 +1231,7 @@ export function calculateSMSSSV(
     isGrounded(defender, field)
   ) {
     desc.terrain = field.terrain;
-    return result;
+    return concertRoll(result);
   }
   var weightBasedMove = move.named(
     "Heat Crash",
@@ -1227,13 +1240,13 @@ export function calculateSMSSSV(
     "Grass Knot"
   );
   if (defender.isDynamaxed && weightBasedMove) {
-    return result;
+    return concertRoll(result);
   }
   desc.HPEVs = "".concat(defender.evs.hp.toString(), " HP");
   if (field.hasTerrain("Rainbow") && move.named("Sonic Boom")) {
     var lostHP = 140;
     result.damage = lostHP;
-    return result;
+    return concertRoll(result);
   }
   var fixedDamage = field.hasTerrain("Frozen Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
   if (fixedDamage) {
@@ -1243,11 +1256,11 @@ export function calculateSMSSSV(
     } else {
       result.damage = fixedDamage;
     }
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Final Gambit")) {
     result.damage = attacker.curHP();
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Guardian of Alola")) {
     var zLostHP = Math.floor((defender.curHP() * 3) / 4);
@@ -1259,7 +1272,7 @@ export function calculateSMSSSV(
       zLostHP = Math.ceil(zLostHP / 4 - 0.5);
     }
     result.damage = zLostHP;
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Nature's Madness")) {
     var lostHP = 0;
@@ -1273,7 +1286,7 @@ export function calculateSMSSSV(
         : Math.floor(defender.curHP() * 0.5);
     }
     result.damage = lostHP;
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Spectral Thief")) {
     let stat: keyof typeof defender.boosts;
@@ -1307,7 +1320,7 @@ export function calculateSMSSSV(
     desc
   );
   if (basePower === 0) {
-    return result;
+    return concertRoll(result);
   }
   var attack = calculateAttackSMSS(
     gen,
@@ -1527,18 +1540,18 @@ export function calculateSMSSSV(
       defender.hasAbility("Damp", "Flash Fire") ||
       field.defenderSide.isProtected
     ) {
-      return result;
+      return concertRoll(result);
     } else if (
       defender.hasAbility("Sturdy") &&
       defender.curHP() == defender.maxHP()
     ) {
       lostHP = defender.maxHP();
       result.damage = lostHP - 1;
-      return result;
+      return concertRoll(result);
     } else {
       lostHP = defender.maxHP();
       result.damage = lostHP;
-      return result;
+      return concertRoll(result);
     }
   }
   if (
@@ -1559,7 +1572,7 @@ export function calculateSMSSSV(
       defender.hasAbility("Battle Armor", "Shell Armor") ||
       field.defenderSide.isProtected
     ) {
-      return result;
+      return concertRoll(result);
     } else if (move.named("Magnitude")) {
       lostHP_1 = Math.floor(defender.maxHP() / 2);
       var lostHP4 = damage;
@@ -1590,14 +1603,14 @@ export function calculateSMSSSV(
         lostHP10
       );
       result.damage = finaldmg;
-      return result;
+      return concertRoll(result);
     } else {
       lostHP_1 = Math.floor(defender.maxHP() / 2);
       var finaldmg = damage.map(function (num) {
         return num + lostHP_1;
       });
       result.damage = finaldmg;
-      return result;
+      return concertRoll(result);
     }
   }
   if (
@@ -2042,7 +2055,7 @@ export function calculateSMSSSV(
           });
         }
       }
-      return result;
+      return concertRoll(result);
     } else {
       var lostHPWeak = damage.map(function (num) {
         return Math.floor(num * 0.5);
@@ -2372,7 +2385,7 @@ export function calculateSMSSSV(
           });
         }
       }
-      return result;
+      return concertRoll(result);
     }
   }
   if (move.named("Magnitude")) {
@@ -2427,7 +2440,15 @@ export function calculateSMSSSV(
     exports.magdmg.sort(function (a: number, b: number) {
       return a - b;
     });
-    return result;
+    return concertRoll(result);
+  }
+  return concertRoll(result);
+}
+function concertRoll(result: Result): Result {
+  if (result.field.hasTerrain("Concert Venue") && (result.field.concertHype === 0 || result.field.concertHype === 3)) {
+    const select = (rolls: number[]) => rolls.map(() => result.field.concertHype === 0 ? Math.min(...rolls) : Math.max(...rolls));
+    if (Array.isArray(result.damage)) result.damage = Array.isArray(result.damage[0]) ? (result.damage as number[][]).map(select) as [number[], number[]] : select(result.damage as number[]);
+    if (result.move.named("Magnitude")) exports.magdmg = result.damage;
   }
   return result;
 }
@@ -2863,6 +2884,16 @@ function calculateBasePowerSMSS(
       break;
     default:
       basePower = move.bp;
+  }
+  if (field.hasTerrain("Concert Venue") && (field.concertHype === 0 || field.concertHype === 3)) {
+    const limits: {[name: string]: [number, number]} = {
+      "Crush Grip": [1,120], "Wring Out": [1,120], "Dragon Energy": [1,150], "Eruption": [1,150], "Water Spout": [1,150],
+      "Electro Ball": [40,150], "Gyro Ball": [1,150], "Flail": [20,200], "Reversal": [20,200],
+      "Fling": [10,130], "Frustration": [1,102], "Return": [1,102], "Grass Knot": [20,120], "Low Kick": [20,120],
+      "Heat Crash": [40,120], "Heavy Slam": [40,120], "Natural Gift": [60,100], "Spit Up": [100,300], "Trump Card": [40,200]
+    };
+    const range = limits[move.name];
+    if (range) basePower = range[field.concertHype === 0 ? 0 : 1];
   }
   switch (field.terrain) {
     // "Ashen Beach":  (UI: Beach)
@@ -4602,7 +4633,7 @@ function calculateBasePowerSMSS(
     case "Concert Venue": {
       // Temporary manual setting:
       // 0 = No Hype, 1 = Low Hype, 2 = Hyped, 3 = Super Hyped
-      const concertHype: number = 1;
+      const concertHype = field.concertHype;
 
       if (move.flags.sound) {
         basePower *= 1.5;
@@ -4816,7 +4847,7 @@ function calculateBPModsSMSS(
   }
   if (field.hasTerrain("Corrupted Cave") && attacker.hasAbility("Corrosion")) bpMods.push(6144);
   if (attacker.hasAbility("Technician")) {
-    if (field.hasTerrain("Factory") && basePower <= 80) {
+    if (field.hasTerrain("Factory", "Concert Venue") && basePower <= 80) {
       bpMods.push(6144);
       desc.attackerAbility = attacker.ability;
     } else if (basePower <= 60) {
@@ -5684,6 +5715,9 @@ function calculateFinalModsSMSS(
       finalMods.push(8192);
     }
     desc.attackerItem = attacker.item;
+  }
+  if (field.hasTerrain("Concert Venue") && field.concertHype === 3 && !attacker.hasItem("Metronome") && move.timesUsedWithMetronome! >= 1) {
+    finalMods.push(4096 + Math.min(5, Math.floor(move.timesUsedWithMetronome!)) * 819);
   }
   if (
     move.hasType(getBerryResistType(defender.item)) &&

@@ -263,6 +263,10 @@ export function checkInfiltrator(pokemon: Pokemon, affectedSide: Side) {
 }
 
 export function checkSeedBoost(pokemon: Pokemon, field: Field) {
+  if (field.hasTerrain('Concert Venue') && pokemon.hasItem('Synthetic Seed')) {
+    pokemon.boosts.spa = Math.max(-6, Math.min(6, pokemon.boosts.spa + (pokemon.hasAbility('Contrary') ? -1 : 1)));
+    return;
+  }
   if (field.hasTerrain('Colosseum') && pokemon.hasItem('Synthetic Seed')) {
     pokemon.boosts.atk = Math.max(-6, Math.min(6, pokemon.boosts.atk + (pokemon.hasAbility('Contrary') ? -2 : 2)));
     return;
