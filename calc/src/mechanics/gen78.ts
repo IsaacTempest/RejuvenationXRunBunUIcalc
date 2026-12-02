@@ -66,6 +66,11 @@ export function calculateSMSSSV(
       attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
     });
   }
+  if (field.hasTerrain("Infernal")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Punishment", {isCrit: move.isCrit});
+    if (field.hasWeather("Rain", "Heavy Rain", "Hail")) field.weather = undefined;
+    if (attacker.hasAbility("Flash Fire")) attacker.abilityOn = true;
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -380,6 +385,7 @@ export function calculateSMSSSV(
     if (field.overlay) type = field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
+    else if (field.hasTerrain("Infernal")) type = "Fire";
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   move.type = type;
@@ -1070,6 +1076,15 @@ export function calculateSMSSSV(
       for (const t of defender.types) if (chart[t]! < 1) typeEffectiveness /= chart[t]!;
     }
   }
+  if (field.hasTerrain("Infernal")) {
+    if (move.hasType("Fire") && defender.hasType("Ghost")) typeEffectiveness *= 2;
+    const extra = move.hasType("Ground", "Rock", "Steel") ? "Fire" :
+      move.named("Aura Sphere", "Frustration", "Spirit Break") ? "Dark" : undefined;
+    if (extra) {
+      const chart = gen.types.get(toID(extra))!.effectiveness;
+      typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
+    }
+  }
   if (typeEffectiveness === 0) {
     return result;
   }
@@ -1077,7 +1092,7 @@ export function calculateSMSSSV(
     (defender.hasAbility("Wonder Guard") && typeEffectiveness <= 1) ||
     (move.hasType("Fire") &&
       defender.hasAbility("Magma Armor") &&
-      field.hasTerrain("Dragon's Den")) ||
+      field.hasTerrain("Dragon's Den", "Infernal")) ||
     (move.hasType("Grass") && defender.hasAbility("Sap Sipper")) ||
     (move.hasType("Rock") &&
       field.hasTerrain("Crystal Grass") &&
@@ -4750,7 +4765,7 @@ function calculateBPModsSMSS(
   }
   if (
     (attacker.hasAbility("Flare Boost") &&
-      (attacker.hasStatus("brn") || field.hasTerrain("Burning")) &&
+      (attacker.hasStatus("brn") || field.hasTerrain("Burning", "Infernal")) &&
       move.category === "Special") ||
     (attacker.hasAbility("Toxic Boost") &&
       (attacker.hasStatus("psn", "tox") ||
@@ -5062,7 +5077,7 @@ function calculateAtModsSMSS(
         "Flower Garden 5"
       )) ||
     (attacker.hasAbility("Blaze") &&
-      field.hasTerrain("Burning") &&
+      field.hasTerrain("Burning", "Infernal") &&
       move.hasType("Fire")) ||
     (attacker.hasAbility("Torrent") &&
       field.hasTerrain("Water", "Underwater") &&

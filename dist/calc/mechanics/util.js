@@ -298,20 +298,36 @@ function checkInfiltrator(pokemon, affectedSide) {
 }
 exports.checkInfiltrator = checkInfiltrator;
 function checkSeedBoost(pokemon, field) {
-    var e_3, _a;
-    if (field.hasTerrain('Sky') && pokemon.hasItem('Elemental Seed')) {
+    var e_3, _a, e_4, _b;
+    if (field.hasTerrain('Infernal') && pokemon.hasItem('Elemental Seed')) {
         try {
-            for (var _b = __values(['def', 'spd']), _c = _b.next(); !_c.done; _c = _b.next()) {
-                var stat = _c.value;
+            for (var _c = __values(['atk', 'spa']), _d = _c.next(); !_d.done; _d = _c.next()) {
+                var stat = _d.value;
                 pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : 1)));
             }
         }
         catch (e_3_1) { e_3 = { error: e_3_1 }; }
         finally {
             try {
-                if (_c && !_c.done && (_a = _b["return"])) _a.call(_b);
+                if (_d && !_d.done && (_a = _c["return"])) _a.call(_c);
             }
             finally { if (e_3) throw e_3.error; }
+        }
+        return;
+    }
+    if (field.hasTerrain('Sky') && pokemon.hasItem('Elemental Seed')) {
+        try {
+            for (var _e = __values(['def', 'spd']), _f = _e.next(); !_f.done; _f = _e.next()) {
+                var stat = _f.value;
+                pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : 1)));
+            }
+        }
+        catch (e_4_1) { e_4 = { error: e_4_1 }; }
+        finally {
+            try {
+                if (_f && !_f.done && (_b = _e["return"])) _b.call(_e);
+            }
+            finally { if (e_4) throw e_4.error; }
         }
         return;
     }
@@ -547,7 +563,7 @@ function checkMultihitBoost(gen, attacker, defender, move, field, desc, usedWhit
 }
 exports.checkMultihitBoost = checkMultihitBoost;
 function chainMods(mods, lowerBound, upperBound) {
-    var e_4, _a;
+    var e_5, _a;
     var M = 4096;
     try {
         for (var mods_1 = __values(mods), mods_1_1 = mods_1.next(); !mods_1_1.done; mods_1_1 = mods_1.next()) {
@@ -557,12 +573,12 @@ function chainMods(mods, lowerBound, upperBound) {
             }
         }
     }
-    catch (e_4_1) { e_4 = { error: e_4_1 }; }
+    catch (e_5_1) { e_5 = { error: e_5_1 }; }
     finally {
         try {
             if (mods_1_1 && !mods_1_1.done && (_a = mods_1["return"])) _a.call(mods_1);
         }
-        finally { if (e_4) throw e_4.error; }
+        finally { if (e_5) throw e_5.error; }
     }
     return Math.max(Math.min(M, upperBound), lowerBound);
 }
@@ -572,7 +588,7 @@ function getBaseDamage(level, basePower, attack, defense) {
 }
 exports.getBaseDamage = getBaseDamage;
 function getMostProficientStat(pokemon, gen) {
-    var e_5, _a;
+    var e_6, _a;
     var bestStat = 'atk';
     try {
         for (var _b = __values(['def', 'spa', 'spd', 'spe']), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -583,12 +599,12 @@ function getMostProficientStat(pokemon, gen) {
             }
         }
     }
-    catch (e_5_1) { e_5 = { error: e_5_1 }; }
+    catch (e_6_1) { e_6 = { error: e_6_1 }; }
     finally {
         try {
             if (_c && !_c.done && (_a = _b["return"])) _a.call(_b);
         }
-        finally { if (e_5) throw e_5.error; }
+        finally { if (e_6) throw e_6.error; }
     }
     return bestStat;
 }
@@ -617,7 +633,7 @@ function getWeightFactor(pokemon) {
 }
 exports.getWeightFactor = getWeightFactor;
 function countBoosts(gen, boosts) {
-    var e_6, _a;
+    var e_7, _a;
     var sum = 0;
     var STATS = gen.num === 1
         ? ['atk', 'def', 'spa', 'spe']
@@ -630,12 +646,12 @@ function countBoosts(gen, boosts) {
                 sum += boost;
         }
     }
-    catch (e_6_1) { e_6 = { error: e_6_1 }; }
+    catch (e_7_1) { e_7 = { error: e_7_1 }; }
     finally {
         try {
             if (STATS_1_1 && !STATS_1_1.done && (_a = STATS_1["return"])) _a.call(STATS_1);
         }
-        finally { if (e_6) throw e_6.error; }
+        finally { if (e_7) throw e_7.error; }
     }
     return sum;
 }

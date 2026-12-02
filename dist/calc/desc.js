@@ -318,7 +318,7 @@ function getHazards(gen, defender, defenderSide, field) {
         return { damage: damage, texts: texts };
     }
     if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
-        var rockType = gen.types.get((0, util_1.toID)('rock'));
+        var rockType = gen.types.get((0, util_1.toID)(field.hasTerrain('Infernal') ? 'Fire' : 'Rock'));
         var effectiveness = rockType.effectiveness[defender.types[0]] *
             (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1);
         damage += Math.floor((effectiveness * defender.maxHP()) / 8);
@@ -427,7 +427,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
         texts.push('Aqua Ring recovery');
     }
-    if (field.hasTerrain('Burning') && (0, util_2.isGrounded)(defender, field) && !defender.hasType('Fire') &&
+    if (field.hasTerrain('Burning', 'Infernal') && (0, util_2.isGrounded)(defender, field) && !defender.hasType('Fire') &&
         !field.defenderSide.isAquaRing && !defender.hasAbility('Magic Guard', 'Flame Body', 'Flare Boost', 'Flash Fire', 'Heatproof', 'Magma Armor', 'Water Bubble', 'Water Veil', 'Well-Baked Body')) {
         var chart_2 = gen.types.get((0, util_1.toID)('Fire')).effectiveness;
         var effectiveness_3 = defender.types.reduce(function (value, type) { return value * chart_2[type]; }, 1);
@@ -660,9 +660,9 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         }
     }
     else if ((defender.hasStatus('slp') || defender.hasAbility('Comatose')) &&
-        attacker.hasAbility('isBadDreams') &&
+        attacker.hasAbility('Bad Dreams') &&
         !defender.hasAbility('Magic Guard')) {
-        damage -= Math.floor(defender.maxHP() / 8);
+        damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Infernal') ? 4 : 8));
         texts.push('Bad Dreams');
     }
     if (!defender.hasAbility('Magic Guard') && TRAPPING.includes(move.name)) {

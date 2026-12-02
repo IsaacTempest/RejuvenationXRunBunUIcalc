@@ -451,7 +451,7 @@ function getHazards(gen: Generation, defender: Pokemon, defenderSide: Side, fiel
     return {damage, texts};
   }
   if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
-    var rockType = gen.types.get(toID('rock'))!;
+    var rockType = gen.types.get(toID(field.hasTerrain('Infernal') ? 'Fire' : 'Rock'))!;
     var effectiveness = rockType.effectiveness[defender.types[0]]! *
         (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1)!;
     damage += Math.floor((effectiveness * defender.maxHP()) / 8);
@@ -571,7 +571,7 @@ export function getEndOfTurn(
     damage += Math.floor(defender.maxHP() / (field.hasTerrain('Misty') ? 8 : 16)) * (field.hasTerrain('Corrosive Mist') && !defender.hasType('Poison', 'Steel') ? -1 : 1);
     texts.push('Aqua Ring recovery');
   }
-  if (field.hasTerrain('Burning') && isGrounded(defender, field) && !defender.hasType('Fire') &&
+  if (field.hasTerrain('Burning', 'Infernal') && isGrounded(defender, field) && !defender.hasType('Fire') &&
       !field.defenderSide.isAquaRing && !defender.hasAbility('Magic Guard', 'Flame Body', 'Flare Boost',
         'Flash Fire', 'Heatproof', 'Magma Armor', 'Water Bubble', 'Water Veil', 'Well-Baked Body')) {
     const chart = gen.types.get(toID('Fire'))!.effectiveness;
@@ -800,10 +800,10 @@ export function getEndOfTurn(
     }
   } else if (
     (defender.hasStatus('slp') || defender.hasAbility('Comatose')) &&
-    attacker.hasAbility('isBadDreams') &&
+    attacker.hasAbility('Bad Dreams') &&
     !defender.hasAbility('Magic Guard')
   ) {
-    damage -= Math.floor(defender.maxHP() / 8);
+    damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Infernal') ? 4 : 8));
     texts.push('Bad Dreams');
   }
 
