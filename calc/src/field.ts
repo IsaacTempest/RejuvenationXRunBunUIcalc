@@ -1,11 +1,13 @@
 import {State} from './state';
-import {GameType, Weather, Terrain} from './data/interface';
+import {GameType, Weather, Terrain, TypeName} from './data/interface';
 
 export class Field implements State.Field {
+  concertHype: number;
   gameType: GameType;
   weather?: Weather;
   terrain?: Terrain;
-    overlay?: 'Electric' | 'Grassy' | 'Misty';
+    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
+    highStrikerRoll?: number;
   isMagicRoom: boolean;
   isWonderRoom: boolean;
   isGravity: boolean;
@@ -20,9 +22,11 @@ export class Field implements State.Field {
   defenderSide: Side;
 
   constructor(field: Partial<State.Field> = {}) {
+    this.concertHype = Math.max(0, Math.min(3, field.concertHype ?? 1));
     this.gameType = field.gameType || 'Singles';
     this.terrain = field.terrain;
     this.overlay = field.overlay;
+    this.highStrikerRoll = field.highStrikerRoll;
     this.weather = field.weather;
     this.isMagicRoom = !!field.isMagicRoom;
     this.isWonderRoom = !!field.isWonderRoom;
@@ -54,10 +58,12 @@ export class Field implements State.Field {
 
   clone() {
     return new Field({
+      concertHype: this.concertHype,
       gameType: this.gameType,
       weather: this.weather,
       terrain: this.terrain,
       overlay: this.overlay,
+      highStrikerRoll: this.highStrikerRoll,
       isMagicRoom: this.isMagicRoom,
       isWonderRoom: this.isWonderRoom,
       isGravity: this.isGravity,
@@ -75,6 +81,7 @@ export class Field implements State.Field {
 }
 
 export class Side implements State.Side {
+  beatUpParty?: number[];
   spikes: number;
   steelsurge: boolean;
   vinelash: boolean;
@@ -93,14 +100,25 @@ export class Side implements State.Side {
   isFriendGuard: boolean;
     isPastelVeil?: boolean;
     isDiving?: boolean;
+    isVictoryStar?: boolean;
+    isAmuletCoin?: boolean;
+    nightmareTurns?: number;
+    fieldType?: TypeName;
+    isFlowerVeil?: boolean;
+    isIngrain?: boolean;
     isAquaRing?: boolean;
     isTarShot?: boolean;
+    isHealBlocked?: boolean;
+    isNightmare?: boolean;
+    isEruptionProtected?: boolean;
+    isTrapped?: boolean;
   isAuroraVeil: boolean;
   isBattery: boolean;
   isPowerSpot: boolean;
   isSwitching?: 'out' | 'in';
 
   constructor(side: State.Side = {}) {
+    this.beatUpParty = side.beatUpParty?.slice();
     this.spikes = side.spikes || 0;
     this.steelsurge = !!side.steelsurge;
     this.vinelash = !!side.vinelash;
@@ -119,8 +137,18 @@ export class Side implements State.Side {
     this.isFriendGuard = !!side.isFriendGuard;
     this.isPastelVeil = !!side.isPastelVeil;
     this.isDiving = !!side.isDiving;
+    this.isVictoryStar = !!side.isVictoryStar;
+    this.isAmuletCoin = !!side.isAmuletCoin;
+    this.nightmareTurns = Math.max(1, Math.floor(side.nightmareTurns || 1));
+    this.fieldType = side.fieldType;
+    this.isFlowerVeil = !!side.isFlowerVeil;
+    this.isIngrain = !!side.isIngrain;
     this.isAquaRing = !!side.isAquaRing;
     this.isTarShot = !!side.isTarShot;
+    this.isHealBlocked = !!side.isHealBlocked;
+    this.isNightmare = !!side.isNightmare;
+    this.isEruptionProtected = !!side.isEruptionProtected;
+    this.isTrapped = !!side.isTrapped;
     this.isAuroraVeil = !!side.isAuroraVeil;
     this.isBattery = !!side.isBattery;
     this.isPowerSpot = !!side.isPowerSpot;

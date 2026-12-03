@@ -1,10 +1,12 @@
 import { State } from './state';
-import { GameType, Weather, Terrain } from './data/interface';
+import { GameType, Weather, Terrain, TypeName } from './data/interface';
 export declare class Field implements State.Field {
+    concertHype: number;
     gameType: GameType;
     weather?: Weather;
     terrain?: Terrain;
-    overlay?: 'Electric' | 'Grassy' | 'Misty';
+    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
+    highStrikerRoll?: number;
     isMagicRoom: boolean;
     isWonderRoom: boolean;
     isGravity: boolean;
@@ -24,6 +26,7 @@ export declare class Field implements State.Field {
     clone(): Field;
 }
 export declare class Side implements State.Side {
+    beatUpParty?: number[];
     spikes: number;
     steelsurge: boolean;
     vinelash: boolean;
@@ -42,8 +45,18 @@ export declare class Side implements State.Side {
     isFriendGuard: boolean;
     isPastelVeil?: boolean;
     isDiving?: boolean;
+    isVictoryStar?: boolean;
+    isAmuletCoin?: boolean;
+    nightmareTurns?: number;
+    fieldType?: TypeName;
+    isFlowerVeil?: boolean;
+    isIngrain?: boolean;
     isAquaRing?: boolean;
     isTarShot?: boolean;
+    isHealBlocked?: boolean;
+    isNightmare?: boolean;
+    isEruptionProtected?: boolean;
+    isTrapped?: boolean;
     isAuroraVeil: boolean;
     isBattery: boolean;
     isPowerSpot: boolean;

@@ -6,6 +6,9 @@ const RBY: string[] = [];
 const GSC: string[] = [];
 
 const ADV = [
+  'Fire Mane',
+  'Jungle Beat',
+  'Wildfire',
   'Air Lock',
   'Arena Trap',
   'Battle Armor',
@@ -325,6 +328,7 @@ const SV = SS.concat([
   'Wind Power',
   'Wind Rider',
   'Zero to Hero',
+  'World of Nightmares',
 ]);
 
 export const ABILITIES = [[], RBY, GSC, ADV, DPP, BW, XY, SM, SS, SV];

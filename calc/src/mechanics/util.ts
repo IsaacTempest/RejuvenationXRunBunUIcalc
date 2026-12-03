@@ -95,6 +95,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
   let speed = getModifiedStat(pokemon.rawStats.spe, pokemon.boosts.spe, gen);
   const speedMods = [];
 
+  if (field.hasTerrain('Psychic') && pokemon.hasAbility('Telepathy')) speedMods.push(8192);
   if (side.isTailwind) speedMods.push(8192);
   // Pledge swamp would get applied here when implemented
   // speedMods.push(1024);
@@ -114,7 +115,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
     ((pokemon.hasAbility('Protosynthesis') &&
       (weather.includes('Sun') || pokemon.hasItem('Booster Energy'))) ||
       (pokemon.hasAbility('Quark Drive') &&
-        (terrain === 'Electric' || field.overlay === 'Electric' || pokemon.hasItem('Booster Energy'))))
+        ((terrain === 'Electric' || terrain === 'Glitch') || field.overlay === 'Electric' || pokemon.hasItem('Booster Energy'))))
   ) {
     speedMods.push(6144);
   }
@@ -228,16 +229,21 @@ export function checkIntimidate(gen: Generation, source: Pokemon, target: Pokemo
   }
 }
 
-export function checkDownload(source: Pokemon, target: Pokemon, wonderRoomActive?: boolean) {
+export function checkDownload(source: Pokemon, target: Pokemon, wonderRoomActive?: boolean, field?: Field) {
   if (source.hasAbility('Download')) {
+    if (field?.hasTerrain('Glitch') || (field?.terrain || '').startsWith('Short-Circuit')) {
+      source.boosts.atk = Math.min(6, source.boosts.atk + 1);
+      source.boosts.spa = Math.min(6, source.boosts.spa + 1);
+      return;
+    }
     let def = target.stats.def;
     let spd = target.stats.spd;
     // We swap the defense stats again here since Download ignores Wonder Room
     if (wonderRoomActive) [def, spd] = [spd, def];
     if (spd <= def) {
-      source.boosts.spa = Math.min(6, source.boosts.spa + 1);
+      source.boosts.spa = Math.min(6, source.boosts.spa + (field?.hasTerrain('Factory') ? 2 : 1));
     } else {
-      source.boosts.atk = Math.min(6, source.boosts.atk + 1);
+      source.boosts.atk = Math.min(6, source.boosts.atk + (field?.hasTerrain('Factory') ? 2 : 1));
     }
   }
 }
@@ -263,6 +269,38 @@ export function checkInfiltrator(pokemon: Pokemon, affectedSide: Side) {
 }
 
 export function checkSeedBoost(pokemon: Pokemon, field: Field) {
+    if (field.hasTerrain('Deux Finalis') && pokemon.hasItem('Magical Seed')) {
+      for (const stat of ['def', 'spd', 'spe'] as const) pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : pokemon.hasAbility('Simple') ? 2 : 1)));
+      return;
+    }
+    if (field.hasTerrain('Bewitched Woods') && pokemon.hasItem('Magical Seed')) {
+      pokemon.boosts.spd = Math.max(-6, Math.min(6, pokemon.boosts.spd + (pokemon.hasAbility('Contrary') ? -1 : pokemon.hasAbility('Simple') ? 2 : 1)));
+      return;
+    }
+    if (field.hasTerrain('Haunted') && pokemon.hasItem('Magical Seed')) {
+      for (const stat of ['def', 'spd'] as const) pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : pokemon.hasAbility('Simple') ? 2 : 1)));
+      if (!pokemon.status && !pokemon.hasType('Fire') && !pokemon.hasAbility('Water Veil', 'Water Bubble', 'Comatose')) pokemon.status = 'brn';
+      return;
+    }
+    if (field.hasTerrain('Dimensional') && pokemon.hasItem('Magical Seed')) {
+      pokemon.boosts.def = Math.max(-6, Math.min(6, pokemon.boosts.def + (pokemon.hasAbility('Contrary') ? -1 : 1)));
+      return;
+    }
+    if (field.hasTerrain('Inverse') && pokemon.hasItem('Magical Seed')) return;
+  if (field.hasTerrain('Concert Venue') && pokemon.hasItem('Synthetic Seed')) {
+    pokemon.boosts.spa = Math.max(-6, Math.min(6, pokemon.boosts.spa + (pokemon.hasAbility('Contrary') ? -1 : 1)));
+    return;
+  }
+  if (field.hasTerrain('Colosseum') && pokemon.hasItem('Synthetic Seed')) {
+    pokemon.boosts.atk = Math.max(-6, Math.min(6, pokemon.boosts.atk + (pokemon.hasAbility('Contrary') ? -2 : 2)));
+    return;
+  }
+  if (field.hasTerrain('Corrupted Cave') && pokemon.hasItem('Synthetic Seed')) {
+    pokemon.boosts.def = Math.max(-6, Math.min(6, pokemon.boosts.def + (pokemon.hasAbility('Contrary') ? -2 : 2)));
+    if (!pokemon.hasType('Poison', 'Steel')) pokemon.status = 'tox';
+    return;
+  }
+
     if (field.hasTerrain('Infernal') && pokemon.hasItem('Elemental Seed')) {
       for (const stat of ['atk', 'spa'] as const) pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility('Contrary') ? -1 : 1)));
       return;
@@ -296,9 +334,7 @@ export function checkSeedBoost(pokemon: Pokemon, field: Field) {
             pokemon.boosts.def = pokemon.hasAbility('Contrary')
                 ? Math.max(-6, pokemon.boosts.def - 1)
                 : Math.min(6, pokemon.boosts.def + 1);
-            pokemon.boosts.spd = pokemon.hasAbility('Contrary')
-                ? Math.max(-6, pokemon.boosts.spd - 1)
-                : Math.min(6, pokemon.boosts.spd + 1);
+            pokemon.ability = 'Clear Body' as typeof pokemon.ability;
         }
         else if (field.hasTerrain('Desert')) {
             pokemon.boosts.def = pokemon.hasAbility('Contrary')
@@ -411,7 +447,7 @@ export function checkSeedBoost(pokemon: Pokemon, field: Field) {
                 ? Math.max(-6, pokemon.boosts.spd - 1)
                 : Math.min(6, pokemon.boosts.spd + 1);
         }
-        else if (field.hasTerrain('New World', 'Inverse')) {
+        else if (field.hasTerrain('New World')) {
             pokemon.boosts.atk = pokemon.hasAbility('Contrary')
                 ? Math.max(-6, pokemon.boosts.atk - 1)
                 : Math.min(6, pokemon.boosts.atk + 1);

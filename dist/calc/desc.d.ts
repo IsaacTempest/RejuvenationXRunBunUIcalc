@@ -52,7 +52,7 @@ export declare function getRecovery(gen: Generation, attacker: Pokemon, defender
     recovery: [number, number];
     text: string;
 };
-export declare function getRecoil(gen: Generation, attacker: Pokemon, defender: Pokemon, move: Move, damage: Damage, notation?: string): {
+export declare function getRecoil(gen: Generation, attacker: Pokemon, defender: Pokemon, move: Move, damage: Damage, notation?: string, field?: Field): {
     recoil: number | [number, number];
     text: string;
 };

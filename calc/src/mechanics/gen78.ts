@@ -46,13 +46,153 @@ import {
 import { Abilities } from "../data/abilities";
 export const strikerdmg: any = 0;
 export const magdmg: any = 0;
+function isHighStriker(move: Move) {
+  return move.category === "Physical" && move.hasType("Fighting") || move.named(
+    "Behemoth Bash", "Blaze Kick", "Body Slam", "Bounce", "Brutal Swing", "Bulldoze",
+    "Continental Crush", "Crabhammer", "Double Iron Bash", "Dragon Hammer", "Dragon Rush",
+    "Dual Chop", "Earthquake", "Giga Impact", "Gigaton Hammer", "Glaive Rush", "Grav Apple",
+    "Hard Press", "Headlong Rush", "Heat Crash", "Heavy Slam", "High Horsepower", "Ice Hammer",
+    "Icicle Crash", "Iron Tail", "Ivy Cudgel", "Magnitude", "Meteor Mash", "Mighty Cleave",
+    "Pound", "Sky Drop", "Slam", "Smack Down", "Stomp", "Stomping Tantrum", "Strength",
+    "Supercell Slam", "Temper Flare", "Wood Hammer");
+}
 export function calculateSMSSSV(
   gen: Generation,
   attacker: Pokemon,
   defender: Pokemon,
   move: Move,
   field: Field
-) {
+): Result {
+  if (field.hasTerrain("Big Top")) {
+    if (field.highStrikerRoll === undefined && isHighStriker(move)) {
+      const results = Array.from({length: 15}, (_, i) => {
+        const rolled = field.clone(); rolled.highStrikerRoll = i + 1;
+        return calculateSMSSSV(gen, attacker.clone(), defender.clone(), move.clone(), rolled);
+      });
+      const result = results[0];
+      result.damage = results.reduce<number[]>((all, r) => all.concat(r.damage as number[]), []).sort((a, b) => a - b);
+      return result;
+    }
+    if (move.named("Nature Power")) move = new Move(gen, "Acrobatics", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Fighting"];
+    if (attacker.hasAbility("Zero to Hero") && attacker.name.includes("Hero")) field.attackerSide.isHelpingHand = true;
+  }
+  if (move.named("Super U.M.D. Move") && !move.fieldCategoryResolved) {
+    const results = (["Physical", "Special"] as const).map(category => {
+      const variant = new Move(gen, move.name, {isCrit: move.isCrit, overrides: {category}});
+      variant.fieldCategoryResolved = true;
+      return calculateSMSSSV(gen, attacker.clone(), defender.clone(), variant, field.clone());
+    });
+    return results[1].range().reduce((a, b) => a + b, 0) > results[0].range().reduce((a, b) => a + b, 0) ? results[1] : results[0];
+  }
+  if (field.hasTerrain("Chess Board")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Ancient Power", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) {
+      const boost = (stat: StatID) => { pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility("Contrary") ? -1 : pokemon.hasAbility("Simple") ? 2 : 1))); };
+      if (pokemon.chessPiece === "Queen" || pokemon.chessPiece === "Rook") { boost("def"); boost("spd"); }
+      if (pokemon.chessPiece === "Bishop") { boost("atk"); boost("spa"); }
+      if (pokemon.hasAbility("Stall", "Stance Change")) boost(pokemon.hasAbility("Stance Change") && pokemon.name.includes("Blade") ? "atk" : "def");
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Psychic"];
+    }
+    if (attacker.chessPiece === "King") move.priority++;
+    if (attacker.hasAbility("Merciless") && defender.curHP() < defender.maxHP() * 0.4) move.isCrit = true;
+    if (attacker.hasAbility("Klutz") && move.named("Ancient Power", "Barrage", "Psychic", "Secret Power", "Strength", "Continental Crush", "Shattered Psyche")) return new Result(gen, attacker, defender, move, field, 0, {attackerName: attacker.name, defenderName: defender.name, moveName: move.name});
+  }
+  if ((field.terrain || "").startsWith("Short-Circuit")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Discharge", {isCrit: move.isCrit});
+    if (move.named("Steel Beam")) move.fieldRecoil = [1, 1];
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Electric"];
+      if (pokemon.hasAbility("Defragment")) for (const stat of ["def", "spd"] as const) pokemon.boosts[stat] = Math.min(6, pokemon.boosts[stat] + 1);
+    }
+  }
+  if (field.hasTerrain("Glitch")) {
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry", "RKS System", "Quark Drive") || pokemon.hasItem("Synthetic Seed")) pokemon.types = ["???"];
+      if (pokemon.name.includes("Genesect")) {
+        if (pokemon.hasItem("Douse Drive")) pokemon.ability = "Water Absorb" as AbilityName;
+        if (pokemon.hasItem("Shock Drive")) pokemon.ability = "Motor Drive" as AbilityName;
+        if (pokemon.hasItem("Burn Drive")) pokemon.ability = "Flash Fire" as AbilityName;
+      }
+    }
+    if (defender.name.includes("Genesect") && defender.hasItem("Chill Drive") && move.hasType("Ice")) return new Result(gen, attacker, defender, move, field, 0, {attackerName: attacker.name, defenderName: defender.name, moveName: move.name});
+  }
+  if (field.hasTerrain("Factory")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Gear Grind", {isCrit: move.isCrit});
+    if (move.named("Steel Beam")) move.fieldRecoil = [1, 4];
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Steel"];
+    if (attacker.hasItem("Synthetic Seed")) move.isCrit = true;
+  }
+  if (field.hasTerrain("Deux Finalis")) {
+    if (move.named("Judgment", "Multipulse", "Multi-Attack", "Techno Blast")) move.category = getShellSideArmCategory(attacker, defender);
+    if (move.named("Nature Power")) move = new Move(gen, "Smelling Salts", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
+  }
+  if (field.hasTerrain("Bewitched Woods")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Dazzling Gleam", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Fairy"];
+  }
+  if (field.hasTerrain("Haunted")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Phantom Force", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ghost"];
+  }
+  if (field.hasTerrain("Dimensional")) {
+    if (!field.hasWeather("Shadow Sky")) field.weather = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Dark Pulse", {isCrit: move.isCrit});
+    if (move.named("Rage")) {move.bp = 60; move.type = "Dark"; move.category = "Physical";}
+    for (const [pokemon, side] of [[attacker, field.attackerSide], [defender, field.defenderSide]] as const) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Dark"];
+      if (pokemon.hasAbility("Download") && side.fieldType) pokemon.types = [side.fieldType];
+    }
+    if (move.named("Bounce", "Dig", "Dive", "Fly")) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: move.name + " (user faints)", terrain: field.terrain,
+    });
+  }
+  if (field.hasTerrain("Concert Venue")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Hyper Voice", {isCrit: move.isCrit});
+    if (move.named("Terrain Pulse")) move.type = "Normal";
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Normal"];
+      if (pokemon.hasAbility("Heavy Metal", "Punk Rock", "Rock Head", "Solid Rock", "Soundproof")) pokemon.boosts.def = Math.min(6, pokemon.boosts.def + 1);
+      if (field.concertHype >= 1 && pokemon.hasAbility("Emergency Exit", "Run Away")) pokemon.boosts.spe = Math.min(6, pokemon.boosts.spe + 1);
+      if (field.concertHype >= 2 && pokemon.hasAbility("Rattled")) pokemon.boosts.spe = Math.min(6, pokemon.boosts.spe + 2);
+      if (field.concertHype >= 2 && pokemon.status === 'slp') pokemon.status = '';
+    }
+    if (attacker.hasItem("Synthetic Seed")) field.attackerSide.isHelpingHand = true;
+    if (defender.hasItem("Synthetic Seed")) field.defenderSide.isHelpingHand = true;
+  }
+  if (field.hasTerrain("Colosseum") && move.named("Nature Power")) move = new Move(gen, "Beat Up", {isCrit: move.isCrit});
+  if (move.named("Beat Up")) {
+    const party = field.attackerSide.beatUpParty;
+    if (party && party.length) {
+      const attacks = party.slice(0, 6).map(atk => {
+        const hitField = field.clone(); hitField.attackerSide.beatUpParty = undefined;
+        const hitMove = move.clone(); hitMove.bp = Math.floor(Math.max(1, atk) / 10) + 5; hitMove.hits = 1;
+        return calculateSMSSSV(gen, attacker.clone(), defender.clone(), hitMove, hitField);
+      });
+      const damage = Array.from({length: 16}, (_, i) => attacks.reduce((sum, hit) => sum + (typeof hit.damage === "number" ? hit.damage : (hit.damage as number[])[i]), 0));
+      move.hits = 1;
+      return new Result(gen, attacks[0].attacker, attacks[0].defender, move, field, damage, {...attacks[0].rawDesc, moveName: "Beat Up"});
+    }
+    if (!move.bp) move.bp = Math.floor(attacker.species.baseStats.atk / 10) + 5;
+  }
+  if (field.hasTerrain("Colosseum")) {
+    if (move.named("Terrain Pulse")) move.type = "Steel";
+    if (move.named("First Impression")) move.breaksProtect = true;
+    if (defender.hasAbility("Rattled", "Wimp Out") || (attacker.hasAbility("Quick Draw") && attacker.abilityOn)) move.isCrit = true;
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Steel"];
+      const boost = (stat: "atk" | "def" | "spa" | "spd", n = 1) => { pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + n * (pokemon.hasAbility("Contrary") ? -1 : 1))); };
+      if (pokemon.hasAbility("Battle Armor", "Shell Armor", "Dauntless Shield")) boost("def");
+      if (pokemon.hasAbility("Magic Guard", "Mirror Armor", "Dauntless Shield")) boost("spd");
+      if (pokemon.hasAbility("Intrepid Sword", "Justified", "No Guard")) { boost("atk"); boost("spa"); }
+    }
+  }
+  if (field.hasTerrain("Corrupted Cave")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Gunk Shot", {isCrit: move.isCrit});
+    if (move.named("Terrain Pulse")) move.type = "Poison";
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Poison"];
+  }
   if (field.hasTerrain("Frozen Dimensional")) {
     if (move.named("Nature Power")) move = new Move(gen, "Ice Beam", {isCrit: move.isCrit});
     if (move.named("Rage")) { move.bp = 60; move.type = "Dark"; move.category = "Physical"; }
@@ -71,6 +211,11 @@ export function calculateSMSSSV(
     if (field.hasWeather("Rain", "Heavy Rain", "Hail")) field.weather = undefined;
     if (attacker.hasAbility("Flash Fire")) attacker.abilityOn = true;
   }
+  if (field.hasTerrain("Superheated")) {
+    if (field.hasWeather("Hail", "Snow")) field.weather = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Eruption", {isCrit: move.isCrit});
+  }
+  if (field.hasTerrain("Forest") && move.named("Nature Power")) move = new Move(gen, "Wood Hammer", {isCrit: move.isCrit});
   if (field.hasTerrain("Water")) {
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
@@ -88,6 +233,49 @@ export function calculateSMSSSV(
       if (pokemon.hasItem("Elemental Seed") && !pokemon.status && !pokemon.hasType("Poison", "Steel") &&
           !pokemon.hasAbility("Immunity", "Pastel Veil")) pokemon.status = "psn";
     }
+  }
+  if (field.hasTerrain("New World")) {
+    field.weather = undefined;
+    field.overlay = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Spacial Rend", {isCrit: move.isCrit});
+    for (const pair of [[attacker, field.attackerSide], [defender, field.defenderSide]] as const) {
+      if (pair[1].fieldType && pair[0].hasAbility("Mimicry", "Multitype", "RKS System")) pair[0].types = [pair[1].fieldType];
+    }
+  }
+  if (field.hasTerrain("Inverse")) {
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry") || pokemon.hasItem("Magical Seed")) pokemon.types = ["Normal"];
+      if (pokemon.hasItem("Magical Seed")) pokemon.ability = "Normalize" as AbilityName;
+    }
+    if (move.named("Nature Power")) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: "Trick Room", terrain: field.terrain,
+    });
+  }
+  if (field.hasTerrain("Psychic") || field.overlay === "Psychic") {
+    if (move.named("Nature Power")) move = new Move(gen, "Psychic", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Psychic"];
+      if (pokemon.hasAbility("Anticipation", "Forewarn") && pokemon.abilityOn) pokemon.boosts.spa = Math.min(6, pokemon.boosts.spa + (field.hasTerrain("Psychic") ? 2 : 1));
+    }
+  }
+  if ((field.terrain || "").startsWith("Flower Garden ")) {
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Grass"];
+    if (move.named("Nature Power")) {
+      if (field.hasTerrain("Flower Garden 5")) move = new Move(gen, "Petal Blizzard", {isCrit: move.isCrit});
+      else return new Result(gen, attacker, defender, move, field, 0, {
+        attackerName: attacker.name, defenderName: defender.name, moveName: "Growth", terrain: field.terrain,
+      });
+    }
+    if (field.hasTerrain("Flower Garden 5") && move.named("Petal Blizzard", "Petal Dance")) move.target = "allAdjacentFoes";
+  }
+  if (field.hasTerrain("Swamp")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Muddy Water", {isCrit: move.isCrit});
+    if (!field.overlay) for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Water"];
+    }
+    if (move.named("Explosion", "Mind Blown", "Self-Destruct")) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
+    });
   }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
@@ -134,8 +322,8 @@ export function calculateSMSSSV(
 
   checkIntimidate(gen, attacker, defender);
   checkIntimidate(gen, defender, attacker);
-  checkDownload(attacker, defender, field.isWonderRoom);
-  checkDownload(defender, attacker, field.isWonderRoom);
+  checkDownload(attacker, defender, field.isWonderRoom, field);
+  checkDownload(defender, attacker, field.isWonderRoom, field);
   checkIntrepidSword(attacker, gen);
   checkIntrepidSword(defender, gen);
 
@@ -153,16 +341,16 @@ export function calculateSMSSSV(
   };
   var result = new Result(gen, attacker, defender, move, field, 0, desc);
   if (move.category === "Status" && !move.named("Nature Power")) {
-    return result;
+    return concertRoll(result);
   }
   var breaksProtect =
-    move.breaksProtect ||
+    move.breaksProtect || (field.hasTerrain("Chess Board") && move.named("Kowtow Cleave")) ||
     move.isZ ||
     attacker.isDynamaxed ||
     (attacker.hasAbility("Unseen Fist") && move.flags.contact);
   if (field.defenderSide.isProtected && !breaksProtect) {
     desc.isProtected = true;
-    return result;
+    return concertRoll(result);
   }
   var defenderIgnoresAbility = defender.hasAbility(
     "Full Metal Body",
@@ -200,8 +388,8 @@ export function calculateSMSSSV(
     (move.isCrit ||
       (attacker.hasAbility("Merciless") &&
         (defender.hasStatus("psn", "tox") ||
+          (field.hasTerrain("Corrosive") && isGrounded(attacker, field)) ||
           field.hasTerrain(
-            "Corrosive",
             "Corrosive Mist",
             "Murkwater",
             "Wasteland"
@@ -291,7 +479,7 @@ export function calculateSMSSSV(
           "Short-Circuit 2"
         )
       ? "Electric"
-      : field.hasTerrain("Factory", "Mirror", "Fairy Tale")
+      : field.hasTerrain("Factory", "Mirror", "Fairy Tale", "Colosseum")
       ? "Steel"
       : field.hasTerrain("Rocky")
       ? "Fighting"
@@ -393,27 +581,36 @@ export function calculateSMSSSV(
   ) {
     type = "Fairy";
   }
-  if (field.hasTerrain("Glitch") && move.hasType("Dark", "Steel", "Fairy")) {
+  if (field.hasTerrain("Glitch") && move.hasType("Fairy")) {
     type = "Normal";
   }
   if (field.hasTerrain("Ashen Beach") && move.named("Strength")) {
     type = "Fighting";
   }
   if (move.named("Terrain Pulse") && isGrounded(attacker, field)) {
-    if (field.overlay) type = field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
+    if (field.overlay) type = field.overlay === "Psychic" ? "Psychic" : field.overlay === "Misty" ? "Fairy" : field.overlay === "Grassy" ? "Grass" : "Electric";
     else if (field.hasTerrain("Misty")) type = "Fairy";
+    else if (field.hasTerrain("Bewitched Woods")) type = "Fairy";
+    else if (field.hasTerrain("Deux Finalis")) type = "Rock";
+    else if (field.hasTerrain("Haunted")) type = "Ghost";
+    else if (field.hasTerrain("Dimensional")) type = "Dark";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
+    else if (field.hasTerrain("Glitch")) type = "???";
+    else if ((field.terrain || "").startsWith("Short-Circuit")) type = "Electric";
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
+  if (field.hasTerrain("New World") && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = field.attackerSide.fieldType || "Normal";
+  if (field.hasTerrain("Inverse") && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = "Normal";
   move.type = type;
-  if (field.hasTerrain("Water", "Murkwater") && move.hasType("Ground")) return result;
-  if (field.hasTerrain("Underwater") && move.hasType("Fire")) return result;
+  if (field.hasTerrain("Water", "Murkwater") && move.hasType("Ground")) return concertRoll(result);
+  if (field.hasTerrain("Underwater") && move.hasType("Fire")) return concertRoll(result);
 
   if (field.hasTerrain("Glitch")) {
     if (
       move.hasType(
         "Normal",
+        "Steel",
         "Fighting",
         "Ghost",
         "Poison",
@@ -456,6 +653,7 @@ export function calculateSMSSSV(
       )
     : 1;
   var typeEffectiveness = type1Effectiveness * type2Effectiveness;
+  if (move.hasType("Shadow")) typeEffectiveness = Math.min(2, typeEffectiveness);
   if (
     typeEffectiveness === 0 &&
     (move.named("Thousand Arrows") ||
@@ -486,18 +684,18 @@ export function calculateSMSSSV(
       !defender.hasType(attacker.types[0]) &&
       (!attacker.types[1] || !defender.hasType(attacker.types[1]))) ||
     (move.named("Dream Eater") &&
-      !(defender.hasStatus("slp") || defender.hasAbility("Comatose"))) ||
+      !(defender.hasStatus("slp") || defender.hasAbility("Comatose") || attacker.hasAbility("World of Nightmares"))) ||
     (move.named("Steel Roller") && !field.terrain) ||
-    (move.named("Poltergeist") && !defender.item)
+    (move.named("Poltergeist") && !defender.item && !field.hasTerrain("Chess Board"))
   ) {
-    return result;
+    return concertRoll(result);
   }
   if (
     (field.hasWeather("Harsh Sunshine") && move.hasType("Water")) ||
     (field.hasWeather("Heavy Rain") && move.hasType("Fire"))
   ) {
     desc.weather = field.weather;
-    return result;
+    return concertRoll(result);
   }
   if (
     field.hasWeather("Strong Winds") &&
@@ -583,8 +781,8 @@ export function calculateSMSSSV(
             ? addedType!.effectiveness[defender.types[1]]!
             : 1);
         if (
-          defender.hasAbility("Flash Fire") ||
-          field.hasWeather("Heavy Rain")
+          !field.hasTerrain("New World") && (defender.hasAbility("Flash Fire") ||
+          field.hasWeather("Heavy Rain"))
         ) {
           typeEffectiveness *= 0;
         }
@@ -604,8 +802,8 @@ export function calculateSMSSSV(
             ? addedType!.effectiveness[defender.types[1]]!
             : 1);
         if (
-          defender.hasAbility("Flash Fire") ||
-          field.hasWeather("Heavy Rain")
+          !field.hasTerrain("New World") && (defender.hasAbility("Flash Fire") ||
+          field.hasWeather("Heavy Rain"))
         ) {
           typeEffectiveness *= 0;
         }
@@ -617,7 +815,7 @@ export function calculateSMSSSV(
       addedType = gen.types.get(toID("poison"))!;
       if (
         (move.named(
-          "Mud Bomb",
+          "Apple Acid", "Mud Bomb",
           "Mud Shot",
           "Mud-Slap",
           "Muddy Water",
@@ -663,13 +861,14 @@ export function calculateSMSSSV(
       addedType = gen.types.get(toID("rock"));
       if (
         move.named(
-          "AncientPower",
+          "Ancient Power",
+          "Barrage",
           "Nature Power",
           "Psychic",
-          "SecretPower",
+          "Secret Power",
           "Strength",
           "Continental Crush",
-          "Sahttered Psyche"
+          "Shattered Psyche"
         ) &&
         field.hasTerrain("Chess Board")
       ) {
@@ -849,6 +1048,7 @@ export function calculateSMSSSV(
     case "Short-Circuit 2":
       if (
         move.named(
+          "Steel Beam",
           "Flash Cannon",
           "Gear Grind",
           "Gyro Ball",
@@ -927,12 +1127,6 @@ export function calculateSMSSSV(
           (defender.types[1]
             ? addedType!.effectiveness[defender.types[1]]!
             : 1);
-        if (
-          defender.hasAbility("Water Absorb", "Dry Skin", "Storm Drain") ||
-          field.hasWeather("Harsh Sunshine")
-        ) {
-          typeEffectiveness *= 0;
-        }
       } else if ((move.hasType("Ground") || move.named("Dragon Darts", "Grav Apple")) && field.hasTerrain("Underwater")) {
         typeEffectiveness =
           moveType *
@@ -944,6 +1138,11 @@ export function calculateSMSSSV(
       break;
     default:
       typeEffectiveness = typeEffectiveness;
+  }
+  if (field.hasTerrain("Forest") && move.named("Cut", "Air Cutter", "Air Slash", "Breaking Swipe", "Fury Cutter", "Gale Strike", "Psycho Cut", "Slash")) {
+    const chart = gen.types.get(toID("Grass"))!.effectiveness;
+    typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
+    if (defender.hasAbility("Sap Sipper")) typeEffectiveness = 0;
   }
   if (
     field.hasTerrain("Underwater") &&
@@ -982,73 +1181,18 @@ export function calculateSMSSSV(
     if (move.hasType("Ice") && defender.hasType("Fire")) {
       typeEffectiveness *= 2;
     }
-    if (move.hasType("Dragon")) {
-      if (typeEffectiveness === 0) {
-        typeEffectiveness =
-          gen.types.get(toID(move.type))!.effectiveness[defender.types[0]]! +
-          (defender.types[1]
-            ? gen.types.get(toID(move.type))!.effectiveness[defender.types[1]]!
-            : 1);
-      }
-      if (defender.hasType("Steel")) {
-        typeEffectiveness *= 2;
-      }
-      if (defender.hasType("Dragon")) {
-        typeEffectiveness /= 2;
-      }
-    }
+    if (move.hasType("Dragon")) typeEffectiveness = 1;
+    if (move.hasType("Ghost", "Dark") && defender.hasType("Steel")) typeEffectiveness *= 0.5;
     if (move.hasType("Ghost") && defender.hasType("Psychic")) {
       typeEffectiveness = 0;
     }
   } else if (field.hasTerrain("Inverse")) {
-    typeEffectiveness = 1;
-    if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 0
-    ) {
-      typeEffectiveness *= 2;
-    } else if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 0.5
-    ) {
-      typeEffectiveness *= 2;
-    } else if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 1
-    ) {
-      typeEffectiveness *= 1;
-    } else if (
-      gen.types.get(toID(move.type))!.effectiveness[defender.types[0]] === 2
-    ) {
-      typeEffectiveness *= 0.5;
-    }
-    if (defender.types[1] != undefined) {
-      if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 0
-      ) {
-        typeEffectiveness *= 2;
-      } else if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 0.5
-      ) {
-        typeEffectiveness *= 2;
-      } else if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 1
-      ) {
-        typeEffectiveness *= 1;
-      } else if (
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[1]] === 2
-      ) {
-        typeEffectiveness *= 0.5;
-      }
-    }
-    if (move.named("Freeze Dry") && defender.hasType("Water")) {
-      typeEffectiveness *= 4;
-    }
-    if (
-      defender.hasType("Flying") &&
-      field.hasWeather("Strong Winds") &&
-      typeEffectiveness > 1
-    ) {
-      typeEffectiveness /= 2;
-      desc.weather = field.weather;
-    }
+    typeEffectiveness = defender.types.reduce((value, t) => {
+      const ordinary = getMoveEffectiveness(gen, move, t, false, false);
+      let inverted = ordinary === 0 ? 2 : 1 / ordinary;
+      if (t === "Flying" && field.hasWeather("Strong Winds") && inverted > 1) inverted = 1;
+      return value * inverted;
+    }, 1);
   }
   if (field.hasTerrain("Electric") && attacker.hasAbility("Teravolt") && move.hasType("Electric")) {
     const chart = gen.types.get(toID(move.type))!.effectiveness;
@@ -1056,9 +1200,28 @@ export function calculateSMSSSV(
       value * (type === "Ground" ? 1 : chart[type]!), 1);
   }
 
+  if (field.hasTerrain("Haunted")) {
+    if (move.hasType("Ghost") || move.named("Spirit Break")) typeEffectiveness = defender.types.reduce((value, t) => value *
+      (move.hasType("Ghost") && t === "Normal" ? 1 : move.named("Spirit Break") && t === "Ghost" ? 2 : getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity)), 1);
+    if (move.named("Fire Spin", "Flame Burst", "Flame Charge", "Inferno")) typeEffectiveness *= defender.types.reduce((value, t) => value *
+      (t === "Normal" ? 1 : gen.types.get(toID("Ghost"))!.effectiveness[t]!), 1);
+  }
+  if (field.hasTerrain("Bewitched Woods")) {
+    typeEffectiveness = defender.types.reduce((value, t) => {
+      let e = getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity);
+      if (move.hasType("Fairy") && t === "Steel") e = 2;
+      if ((move.hasType("Fairy") && t === "Dark") || (move.hasType("Dark") && t === "Fairy") || (move.hasType("Poison") && t === "Grass")) e = 1;
+      if (move.hasType("Fairy") && e > 1 && (defender.hasAbility("Pastel Veil") || field.defenderSide.isPastelVeil)) e = 1;
+      return value * e;
+    }, 1);
+  }
+  if (field.hasTerrain("Deux Finalis")) {
+    if (move.hasType("Fairy")) typeEffectiveness = 1;
+    if (move.hasType("Ghost") && defender.hasType("Rock")) typeEffectiveness *= 0.5;
+  }
   if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
-  if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return result;
+  if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return concertRoll(result);
   if (field.hasTerrain("Sky")) {
     if (move.named("Bonemerang") || attacker.hasAbility("Long Reach")) {
       typeEffectiveness = defender.types.reduce((value, t) => value * (t === "Flying" ? 2 :
@@ -1073,6 +1236,13 @@ export function calculateSMSSSV(
       for (const t of defender.types) if (chart[t]! < 1) typeEffectiveness /= chart[t]!;
     }
   }
+  if (field.hasTerrain("Superheated") && (move.hasType("Rock") || move.named(
+    "Clear Smog", "Gust", "Icy Wind", "Ominous Wind", "Precipice Blades", "Razor Wind",
+    "Silver Wind", "Smog", "Twister", "Dig", "Dive", "Egg Bomb", "Explosion", "Magnet Bomb", "Seismic Toss", "Self-Destruct"))) {
+    const chart = gen.types.get(toID("Fire"))!.effectiveness;
+    typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
+    if (defender.hasAbility("Flash Fire", "Well-Baked Body", "Magma Armor")) typeEffectiveness = 0;
+  }
   if (field.hasTerrain("Infernal")) {
     if (move.hasType("Fire") && defender.hasType("Ghost")) typeEffectiveness *= 2;
     const extra = move.hasType("Ground", "Rock", "Steel") ? "Fire" :
@@ -1082,14 +1252,25 @@ export function calculateSMSSSV(
       typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
     }
   }
+  if (field.hasTerrain("Dimensional", "Frozen Dimensional", "Infernal", "Deux Finalis") && defender.hasItem("Soul Dew") && defender.named("Latios", "Latias", "Latios-Mega", "Latias-Mega") && move.hasType("Dark", "Ghost")) typeEffectiveness *= 0.5;
+  if (field.hasTerrain("Flower Garden 2", "Flower Garden 3", "Flower Garden 4", "Flower Garden 5") && move.named("Cut")) {
+    typeEffectiveness = defender.types.reduce((value, t) => value * (t === "Grass" ? 2 :
+      getMoveEffectiveness(gen, move, t, isGhostRevealed, field.isGravity)), 1);
+  }
+  if (field.hasTerrain("Corrupted Cave")) {
+    const extra = move.named("Diamond Storm", "Rock Slide", "Rock Tomb", "Smack Down", "Stone Edge") ? "Poison" : move.named("Gunk Shot", "Sludge Wave") ? "Rock" : undefined;
+    if (extra) typeEffectiveness *= defender.types.reduce((value, t) => value * gen.types.get(toID(extra))!.effectiveness[t]!, 1);
+  }
   if (typeEffectiveness === 0) {
-    return result;
+    return concertRoll(result);
   }
   if (
+    (field.hasTerrain("Desert") && field.hasWeather("Sun", "Harsh Sunshine") &&
+      defender.hasType("Grass", "Water") && !defender.hasItem("Utility Umbrella") && move.hasType("Water")) ||
     (defender.hasAbility("Wonder Guard") && typeEffectiveness <= 1) ||
     (move.hasType("Fire") &&
       defender.hasAbility("Magma Armor") &&
-      field.hasTerrain("Dragon's Den", "Infernal")) ||
+      field.hasTerrain("Dragon's Den", "Infernal", "Superheated")) ||
     (move.hasType("Grass") && defender.hasAbility("Sap Sipper")) ||
     (move.hasType("Rock") &&
       field.hasTerrain("Crystal Grass") &&
@@ -1117,7 +1298,7 @@ export function calculateSMSSSV(
       defender.hasAbility("Levitate")) ||
     (move.flags.bullet &&
       (defender.hasAbility("Bulletproof") ||
-        (defender.boosts.def > 0 && field.hasTerrain("Rocky")))) ||
+        (defender.boosts.def > 0 && field.hasTerrain("Rocky") && !attacker.hasAbility("Hotshot")))) ||
     (move.flags.sound &&
       !move.named("Clangorous Soul") &&
       defender.hasAbility("Soundproof")) ||
@@ -1126,7 +1307,7 @@ export function calculateSMSSSV(
     (move.hasType("Ground") && defender.hasAbility("Earth Eater"))
   ) {
     desc.defenderAbility = defender.ability;
-    return result;
+    return concertRoll(result);
   }
   if (
     move.hasType("Ground") &&
@@ -1135,7 +1316,7 @@ export function calculateSMSSSV(
     defender.hasItem("Air Balloon")
   ) {
     desc.defenderItem = defender.item;
-    return result;
+    return concertRoll(result);
   }
   if (
     move.hasType("Ground") &&
@@ -1151,15 +1332,15 @@ export function calculateSMSSSV(
     )
   ) {
     desc.defenderItem = defender.item;
-    return result;
+    return concertRoll(result);
   }
   if (
     move.priority > 0 &&
-    field.hasTerrain("Psychic") &&
+    (field.hasTerrain("Psychic") || field.overlay === "Psychic") &&
     isGrounded(defender, field)
   ) {
     desc.terrain = field.terrain;
-    return result;
+    return concertRoll(result);
   }
   var weightBasedMove = move.named(
     "Heat Crash",
@@ -1168,15 +1349,15 @@ export function calculateSMSSSV(
     "Grass Knot"
   );
   if (defender.isDynamaxed && weightBasedMove) {
-    return result;
+    return concertRoll(result);
   }
   desc.HPEVs = "".concat(defender.evs.hp.toString(), " HP");
   if (field.hasTerrain("Rainbow") && move.named("Sonic Boom")) {
     var lostHP = 140;
     result.damage = lostHP;
-    return result;
+    return concertRoll(result);
   }
-  var fixedDamage = field.hasTerrain("Frozen Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
+  var fixedDamage = field.hasTerrain("Haunted") && move.named("Night Shade") ? Math.floor(attacker.level * 1.5) : field.hasTerrain("Frozen Dimensional", "Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
   if (fixedDamage) {
     if (attacker.hasAbility("Parental Bond")) {
       result.damage = [fixedDamage, fixedDamage];
@@ -1184,11 +1365,11 @@ export function calculateSMSSSV(
     } else {
       result.damage = fixedDamage;
     }
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Final Gambit")) {
     result.damage = attacker.curHP();
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Guardian of Alola")) {
     var zLostHP = Math.floor((defender.curHP() * 3) / 4);
@@ -1200,7 +1381,7 @@ export function calculateSMSSSV(
       zLostHP = Math.ceil(zLostHP / 4 - 0.5);
     }
     result.damage = zLostHP;
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Nature's Madness")) {
     var lostHP = 0;
@@ -1214,7 +1395,7 @@ export function calculateSMSSSV(
         : Math.floor(defender.curHP() * 0.5);
     }
     result.damage = lostHP;
-    return result;
+    return concertRoll(result);
   }
   if (move.named("Spectral Thief")) {
     let stat: keyof typeof defender.boosts;
@@ -1248,7 +1429,7 @@ export function calculateSMSSSV(
     desc
   );
   if (basePower === 0) {
-    return result;
+    return concertRoll(result);
   }
   var attack = calculateAttackSMSS(
     gen,
@@ -1302,7 +1483,7 @@ export function calculateSMSSSV(
   var isSpread =
     field.gameType !== "Singles" &&
     ["allAdjacent", "allAdjacentFoes"].includes(move.target);
-  if (isSpread) {
+  if (isSpread && !(field.hasTerrain("Chess Board") && attacker.chessPiece === "Knight")) {
     baseDamage = pokeRound(OF32(baseDamage * 3072) / 4096); // These might be wrongly put - maybe 4096 need to go in OF32
   }
   if (attacker.hasAbility("Parental Bond (Child)")) {
@@ -1325,9 +1506,10 @@ export function calculateSMSSSV(
     desc.weather = field.weather;
   }
   if (isCritical) {
-    baseDamage = Math.floor(OF32(baseDamage * 1.5));
+    baseDamage = Math.floor(OF32(baseDamage * (field.hasTerrain("Deux Finalis") && (defender.hasItem("Amulet Coin") || field.defenderSide.isAmuletCoin) ? 1 : 1.5)));
     desc.isCritical = isCritical;
   }
+  if (field.hasTerrain("Deux Finalis") && attacker.hasAbility("Beads of Ruin") && defender.hasStatus("ptr")) baseDamage = Math.floor(baseDamage * 1.3);
   var stabMod = 4096;
   if (attacker.hasType(move.type)) {
     if (attacker.hasAbility("Adaptability")) {
@@ -1359,7 +1541,7 @@ export function calculateSMSSSV(
   var protect = false;
   if (
     field.defenderSide.isProtected &&
-    (attacker.isDynamaxed ||
+    ((field.hasTerrain("Chess Board") && move.named("Kowtow Cleave")) || attacker.isDynamaxed ||
       (move.isZ && attacker.item && attacker.item.includes(" Z")))
   ) {
     protect = true;
@@ -1468,18 +1650,18 @@ export function calculateSMSSSV(
       defender.hasAbility("Damp", "Flash Fire") ||
       field.defenderSide.isProtected
     ) {
-      return result;
+      return concertRoll(result);
     } else if (
       defender.hasAbility("Sturdy") &&
       defender.curHP() == defender.maxHP()
     ) {
       lostHP = defender.maxHP();
       result.damage = lostHP - 1;
-      return result;
+      return concertRoll(result);
     } else {
       lostHP = defender.maxHP();
       result.damage = lostHP;
-      return result;
+      return concertRoll(result);
     }
   }
   if (
@@ -1500,7 +1682,7 @@ export function calculateSMSSSV(
       defender.hasAbility("Battle Armor", "Shell Armor") ||
       field.defenderSide.isProtected
     ) {
-      return result;
+      return concertRoll(result);
     } else if (move.named("Magnitude")) {
       lostHP_1 = Math.floor(defender.maxHP() / 2);
       var lostHP4 = damage;
@@ -1531,791 +1713,17 @@ export function calculateSMSSSV(
         lostHP10
       );
       result.damage = finaldmg;
-      return result;
+      return concertRoll(result);
     } else {
       lostHP_1 = Math.floor(defender.maxHP() / 2);
       var finaldmg = damage.map(function (num) {
         return num + lostHP_1;
       });
       result.damage = finaldmg;
-      return result;
+      return concertRoll(result);
     }
   }
-  if (
-    field.hasTerrain("Big Top") &&
-    (move.named(
-      "Blaze Kick",
-      "Body Slam",
-      "Bounce",
-      "Brutal Swing",
-      "Bulldoze",
-      "Crabhammer",
-      "Dragon Hammer",
-      "Dragon Rush",
-      "Dual Chop",
-      "Earthquake",
-      "Giga Impact",
-      "Heat Crash",
-      "Heavy Slam",
-      "High Horsepower",
-      "Ice Hammer",
-      "Icicle Crash",
-      "Iron Tail",
-      "Magnitude",
-      "Meteor Mash",
-      "Pound",
-      "Sky Drop",
-      "Smack Down",
-      "Stomp",
-      "Stomping Tantrum",
-      "Strength",
-      "Wood Hammer"
-    ) ||
-      (move.hasType("Fighting") && move.category == "Physical"))
-  ) {
-    if (move.named("Magnitude")) {
-      var lostHP4Weak = damage.map(function (num) {
-        return Math.floor(num * 0.5);
-      });
-      var lostHP4OK = damage;
-      var lostHP4Nice = damage.map(function (num) {
-        return Math.floor(num * 1.5);
-      });
-      var lostHP4Pow = damage.map(function (num) {
-        return Math.floor(num * 2);
-      });
-      var lostHP4Over = damage.map(function (num) {
-        return Math.floor(num * 3);
-      });
-      var lostHP5Weak = damage.map(function (num) {
-        return Math.floor(num * 3 * 0.5);
-      });
-      var lostHP5OK = damage.map(function (num) {
-        return Math.floor(num * 3);
-      });
-      var lostHP5Nice = damage.map(function (num) {
-        return Math.floor(num * 3 * 1.5);
-      });
-      var lostHP5Pow = damage.map(function (num) {
-        return Math.floor(num * 3 * 2);
-      });
-      var lostHP5Over = damage.map(function (num) {
-        return Math.floor(num * 3 * 3);
-      });
-      var lostHP6Weak = damage.map(function (num) {
-        return Math.floor(num * 5 * 0.5);
-      });
-      var lostHP6OK = damage.map(function (num) {
-        return Math.floor(num * 5);
-      });
-      var lostHP6Nice = damage.map(function (num) {
-        return Math.floor(num * 5 * 1.5);
-      });
-      var lostHP6Pow = damage.map(function (num) {
-        return Math.floor(num * 5 * 2);
-      });
-      var lostHP6Over = damage.map(function (num) {
-        return Math.floor(num * 5 * 3);
-      });
-      var lostHP7Weak = damage.map(function (num) {
-        return Math.floor(num * 7 * 0.5);
-      });
-      var lostHP7OK = damage.map(function (num) {
-        return Math.floor(num * 7);
-      });
-      var lostHP7Nice = damage.map(function (num) {
-        return Math.floor(num * 7 * 1.5);
-      });
-      var lostHP7Pow = damage.map(function (num) {
-        return Math.floor(num * 7 * 2);
-      });
-      var lostHP7Over = damage.map(function (num) {
-        return Math.floor(num * 7 * 3);
-      });
-      var lostHP8Weak = damage.map(function (num) {
-        return Math.floor(num * 9 * 0.5);
-      });
-      var lostHP8OK = damage.map(function (num) {
-        return Math.floor(num * 9);
-      });
-      var lostHP8Nice = damage.map(function (num) {
-        return Math.floor(num * 9 * 1.5);
-      });
-      var lostHP8Pow = damage.map(function (num) {
-        return Math.floor(num * 9 * 2);
-      });
-      var lostHP8Over = damage.map(function (num) {
-        return Math.floor(num * 9 * 3);
-      });
-      var lostHP9Weak = damage.map(function (num) {
-        return Math.floor(num * 11 * 0.5);
-      });
-      var lostHP9OK = damage.map(function (num) {
-        return Math.floor(num * 11);
-      });
-      var lostHP9Nice = damage.map(function (num) {
-        return Math.floor(num * 11 * 1.5);
-      });
-      var lostHP9Pow = damage.map(function (num) {
-        return Math.floor(num * 11 * 2);
-      });
-      var lostHP9Over = damage.map(function (num) {
-        return Math.floor(num * 11 * 3);
-      });
-      var lostHP10Weak = damage.map(function (num) {
-        return Math.floor(num * 15 * 0.5);
-      });
-      var lostHP10OK = damage.map(function (num) {
-        return Math.floor(num * 15);
-      });
-      var lostHP10Nice = damage.map(function (num) {
-        return Math.floor(num * 15 * 1.5);
-      });
-      var lostHP10Pow = damage.map(function (num) {
-        return Math.floor(num * 15 * 2);
-      });
-      var lostHP10Over = damage.map(function (num) {
-        return Math.floor(num * 15 * 3);
-      });
-      if (
-        attacker.hasAbility("Guts", "Sheer Force", "Huge Power", "Pure Power")
-      ) {
-        if (attacker.boosts[attackStat as keyof typeof attacker.boosts] > 0) {
-          result.damage = lostHP4Over.concat(
-            lostHP5Over,
-            lostHP6Over,
-            lostHP7Over,
-            lostHP8Over,
-            lostHP9Over,
-            lostHP10Over
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == 0
-        ) {
-          result.damage = lostHP4Pow.concat(
-            lostHP5Pow,
-            lostHP6Pow,
-            lostHP7Pow,
-            lostHP8Pow,
-            lostHP9Pow,
-            lostHP10Pow,
-            lostHP4Over,
-            lostHP5Over,
-            lostHP6Over,
-            lostHP7Over,
-            lostHP8Over,
-            lostHP9Over,
-            lostHP10Over
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -1
-        ) {
-          result.damage = lostHP4Pow.concat(
-            lostHP5Pow,
-            lostHP6Pow,
-            lostHP7Pow,
-            lostHP8Pow,
-            lostHP9Pow,
-            lostHP10Pow
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -2
-        ) {
-          result.damage = lostHP4Nice.concat(
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice,
-            lostHP4Pow,
-            lostHP5Pow,
-            lostHP6Pow,
-            lostHP7Pow,
-            lostHP8Pow,
-            lostHP9Pow,
-            lostHP10Pow
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] <= -3 &&
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] >= -5
-        ) {
-          result.damage = lostHP4Nice.concat(
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -6
-        ) {
-          result.damage = lostHP4OK.concat(
-            lostHP5OK,
-            lostHP6OK,
-            lostHP7OK,
-            lostHP8OK,
-            lostHP9OK,
-            lostHP10OK,
-            lostHP4Nice,
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        }
-      } else {
-        if (attacker.boosts[attackStat as keyof typeof attacker.boosts] == 0) {
-          result.damage = lostHP4Weak.concat(
-            lostHP5Weak,
-            lostHP6Weak,
-            lostHP7Weak,
-            lostHP8Weak,
-            lostHP9Weak,
-            lostHP10Weak,
-            lostHP4OK,
-            lostHP5OK,
-            lostHP6OK,
-            lostHP7OK,
-            lostHP8OK,
-            lostHP9OK,
-            lostHP10OK,
-            lostHP4Nice,
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice,
-            lostHP4Pow,
-            lostHP5Pow,
-            lostHP6Pow,
-            lostHP7Pow,
-            lostHP8Pow,
-            lostHP9Pow,
-            lostHP10Pow
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == 1
-        ) {
-          result.damage = lostHP4Weak.concat(
-            lostHP5Weak,
-            lostHP6Weak,
-            lostHP7Weak,
-            lostHP8Weak,
-            lostHP9Weak,
-            lostHP10Weak,
-            lostHP4OK,
-            lostHP5OK,
-            lostHP6OK,
-            lostHP7OK,
-            lostHP8OK,
-            lostHP9OK,
-            lostHP10OK,
-            lostHP4Nice,
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice,
-            lostHP4Pow,
-            lostHP5Pow,
-            lostHP6Pow,
-            lostHP7Pow,
-            lostHP8Pow,
-            lostHP9Pow,
-            lostHP10Pow,
-            lostHP4Over,
-            lostHP5Over,
-            lostHP6Over,
-            lostHP7Over,
-            lostHP8Over,
-            lostHP9Over,
-            lostHP10Over
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] > 1
-        ) {
-          result.damage = lostHP4OK.concat(
-            lostHP5OK,
-            lostHP6OK,
-            lostHP7OK,
-            lostHP8OK,
-            lostHP9OK,
-            lostHP10OK,
-            lostHP4Nice,
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice,
-            lostHP4Pow,
-            lostHP5Pow,
-            lostHP6Pow,
-            lostHP7Pow,
-            lostHP8Pow,
-            lostHP9Pow,
-            lostHP10Pow,
-            lostHP4Over,
-            lostHP5Over,
-            lostHP6Over,
-            lostHP7Over,
-            lostHP8Over,
-            lostHP9Over,
-            lostHP10Over
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -1
-        ) {
-          result.damage = lostHP4Weak.concat(
-            lostHP5Weak,
-            lostHP6Weak,
-            lostHP7Weak,
-            lostHP8Weak,
-            lostHP9Weak,
-            lostHP10Weak,
-            lostHP4OK,
-            lostHP5OK,
-            lostHP6OK,
-            lostHP7OK,
-            lostHP8OK,
-            lostHP9OK,
-            lostHP10OK,
-            lostHP4Nice,
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice,
-            lostHP4Pow,
-            lostHP5Pow,
-            lostHP6Pow,
-            lostHP7Pow,
-            lostHP8Pow,
-            lostHP9Pow,
-            lostHP10Pow
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] <= -2 &&
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] >= -5
-        ) {
-          result.damage = lostHP4Weak.concat(
-            lostHP5Weak,
-            lostHP6Weak,
-            lostHP7Weak,
-            lostHP8Weak,
-            lostHP9Weak,
-            lostHP10Weak,
-            lostHP4OK,
-            lostHP5OK,
-            lostHP6OK,
-            lostHP7OK,
-            lostHP8OK,
-            lostHP9OK,
-            lostHP10OK,
-            lostHP4Nice,
-            lostHP5Nice,
-            lostHP6Nice,
-            lostHP7Nice,
-            lostHP8Nice,
-            lostHP9Nice,
-            lostHP10Nice
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -6
-        ) {
-          result.damage = lostHP4Weak.concat(
-            lostHP5Weak,
-            lostHP6Weak,
-            lostHP7Weak,
-            lostHP8Weak,
-            lostHP9Weak,
-            lostHP10Weak,
-            lostHP4OK,
-            lostHP5OK,
-            lostHP6OK,
-            lostHP7OK,
-            lostHP8OK,
-            lostHP9OK,
-            lostHP10OK
-          );
-          result.damage.sort(function (a, b) {
-            return a - b;
-          });
-        }
-      }
-      return result;
-    } else {
-      var lostHPWeak = damage.map(function (num) {
-        return Math.floor(num * 0.5);
-      });
-      var lostHPOK = damage;
-      var lostHPNice = damage.map(function (num) {
-        return Math.floor(num * 1.5);
-      });
-      var lostHPPow = damage.map(function (num) {
-        return Math.floor(num * 2);
-      });
-      var lostHPOver = damage.map(function (num) {
-        return Math.floor(num * 3);
-      });
-      if (
-        attacker.hasAbility("Guts", "Sheer Force", "Huge Power", "Pure Power")
-      ) {
-        if (attacker.boosts[attackStat as keyof typeof attacker.boosts] > 0) {
-          result.damage = lostHPOver;
-          exports.strikerdmg = lostHPOver;
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == 0
-        ) {
-          result.damage = lostHPPow.concat(lostHPOver);
-          exports.strikerdmg = lostHPPow.concat(
-            lostHPPow,
-            lostHPPow,
-            lostHPPow,
-            lostHPOver,
-            lostHPOver,
-            lostHPOver
-          );
-          exports.strikerdmg.sort(function (a: number, b: number) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -1
-        ) {
-          result.damage = lostHPPow;
-          exports.strikerdmg = lostHPPow;
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -2
-        ) {
-          result.damage = lostHPNice.concat(lostHPPow);
-          exports.strikerdmg = lostHPNice.concat(
-            lostHPNice,
-            lostHPNice,
-            lostHPNice,
-            lostHPPow,
-            lostHPPow,
-            lostHPPow
-          );
-          exports.strikerdmg.sort(function (a: number, b: number) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] <= -3 &&
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] >= -5
-        ) {
-          result.damage = lostHPNice;
-          exports.strikerdmg = lostHPNice;
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -6
-        ) {
-          result.damage = lostHPOK.concat(lostHPNice);
-          exports.strikerdmg = lostHPOK.concat(
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPNice,
-            lostHPNice,
-            lostHPNice
-          );
-          exports.strikerdmg.sort(function (a: number, b: number) {
-            return a - b;
-          });
-        }
-      } else {
-        if (attacker.boosts[attackStat as keyof typeof attacker.boosts] == 0) {
-          result.damage = lostHPWeak.concat(lostHPOK, lostHPNice, lostHPPow);
-          exports.strikerdmg = lostHPWeak.concat(
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPNice,
-            lostHPNice,
-            lostHPPow
-          );
-          exports.strikerdmg.sort(function (a: number, b: number) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == 1
-        ) {
-          result.damage = lostHPWeak.concat(
-            lostHPOK,
-            lostHPNice,
-            lostHPPow,
-            lostHPOver
-          );
-          exports.strikerdmg = lostHPWeak.concat(
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPNice,
-            lostHPNice,
-            lostHPNice,
-            lostHPNice,
-            lostHPPow,
-            lostHPPow,
-            lostHPOver
-          );
-          exports.strikerdmg.sort(function (a: number, b: number) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] > 1
-        ) {
-          result.damage = lostHPOK.concat(lostHPNice, lostHPPow, lostHPOver);
-          if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == 2
-          ) {
-            exports.strikerdmg = lostHPOK.concat(
-              lostHPOK,
-              lostHPOK,
-              lostHPNice,
-              lostHPNice,
-              lostHPPow,
-              lostHPOver
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          } else if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == 3
-          ) {
-            exports.strikerdmg = lostHPOK.concat(
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPNice,
-              lostHPNice,
-              lostHPNice,
-              lostHPNice,
-              lostHPPow,
-              lostHPPow,
-              lostHPOver,
-              lostHPOver,
-              lostHPOver
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          } else if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == 4
-          ) {
-            exports.strikerdmg = lostHPOK.concat(
-              lostHPOK,
-              lostHPNice,
-              lostHPNice,
-              lostHPPow,
-              lostHPOver,
-              lostHPOver
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          } else if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == 5
-          ) {
-            exports.strikerdmg = lostHPOK.concat(
-              lostHPOK,
-              lostHPOK,
-              lostHPNice,
-              lostHPNice,
-              lostHPNice,
-              lostHPNice,
-              lostHPPow,
-              lostHPPow,
-              lostHPOver,
-              lostHPOver,
-              lostHPOver,
-              lostHPOver,
-              lostHPOver
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          } else if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == 6
-          ) {
-            exports.strikerdmg = lostHPOK.concat(
-              lostHPNice,
-              lostHPNice,
-              lostHPPow,
-              lostHPOver,
-              lostHPOver,
-              lostHPOver
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          }
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -1
-        ) {
-          result.damage = lostHPWeak.concat(lostHPOK, lostHPNice, lostHPPow);
-          exports.strikerdmg = lostHPWeak.concat(
-            lostHPWeak,
-            lostHPWeak,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK,
-            lostHPNice,
-            lostHPNice,
-            lostHPNice,
-            lostHPNice,
-            lostHPPow
-          );
-          exports.strikerdmg.sort(function (a: number, b: number) {
-            return a - b;
-          });
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] <= -2 &&
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] >= -5
-        ) {
-          result.damage = lostHPWeak.concat(lostHPOK, lostHPNice);
-          if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == -2
-          ) {
-            exports.strikerdmg = lostHPWeak.concat(
-              lostHPWeak,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPNice,
-              lostHPNice
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          } else if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == -3
-          ) {
-            exports.strikerdmg = lostHPWeak.concat(
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPNice,
-              lostHPNice,
-              lostHPNice
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          } else if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == -4
-          ) {
-            exports.strikerdmg = lostHPWeak.concat(
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPNice,
-              lostHPNice
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          } else if (
-            attacker.boosts[attackStat as keyof typeof attacker.boosts] == -5
-          ) {
-            exports.strikerdmg = lostHPWeak.concat(
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPWeak,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPOK,
-              lostHPNice
-            );
-            exports.strikerdmg.sort(function (a: number, b: number) {
-              return a - b;
-            });
-          }
-        } else if (
-          attacker.boosts[attackStat as keyof typeof attacker.boosts] == -6
-        ) {
-          result.damage = lostHPWeak.concat(lostHPOK);
-          exports.strikerdmg = lostHPWeak.concat(
-            lostHPWeak,
-            lostHPWeak,
-            lostHPWeak,
-            lostHPOK,
-            lostHPOK,
-            lostHPOK
-          );
-          exports.strikerdmg.sort(function (a: number, b: number) {
-            return a - b;
-          });
-        }
-      }
-      return result;
-    }
-  }
+
   if (move.named("Magnitude")) {
     var lostHP4 = damage;
     var lostHP5 = damage.map(function (num) {
@@ -2368,7 +1776,15 @@ export function calculateSMSSSV(
     exports.magdmg.sort(function (a: number, b: number) {
       return a - b;
     });
-    return result;
+    return concertRoll(result);
+  }
+  return concertRoll(result);
+}
+function concertRoll(result: Result): Result {
+  if (result.field.hasTerrain("Concert Venue") && (result.field.concertHype === 0 || result.field.concertHype === 3)) {
+    const select = (rolls: number[]) => rolls.map(() => result.field.concertHype === 0 ? Math.min(...rolls) : Math.max(...rolls));
+    if (Array.isArray(result.damage)) result.damage = Array.isArray(result.damage[0]) ? (result.damage as number[][]).map(select) as [number[], number[]] : select(result.damage as number[]);
+    if (result.move.named("Magnitude")) exports.magdmg = result.damage;
   }
   return result;
 }
@@ -2805,6 +2221,16 @@ function calculateBasePowerSMSS(
     default:
       basePower = move.bp;
   }
+  if (field.hasTerrain("Concert Venue") && (field.concertHype === 0 || field.concertHype === 3)) {
+    const limits: {[name: string]: [number, number]} = {
+      "Crush Grip": [1,120], "Wring Out": [1,120], "Dragon Energy": [1,150], "Eruption": [1,150], "Water Spout": [1,150],
+      "Electro Ball": [40,150], "Gyro Ball": [1,150], "Flail": [20,200], "Reversal": [20,200],
+      "Fling": [10,130], "Frustration": [1,102], "Return": [1,102], "Grass Knot": [20,120], "Low Kick": [20,120],
+      "Heat Crash": [40,120], "Heavy Slam": [40,120], "Natural Gift": [60,100], "Spit Up": [100,300], "Trump Card": [40,200]
+    };
+    const range = limits[move.name];
+    if (range) basePower = range[field.concertHype === 0 ? 0 : 1];
+  }
   switch (field.terrain) {
     // "Ashen Beach":  (UI: Beach)
     case "Ashen Beach":
@@ -2841,6 +2267,12 @@ function calculateBasePowerSMSS(
    // "Big Top":  (UI: Big Top)
     case "Big Top":
       // "Big Top":  (UI: Big Top)
+      if (isHighStriker(move)) {
+        let roll = Math.max(1, Math.min(15, field.highStrikerRoll || 1));
+        if (attacker.hasAbility("Guts", "Huge Power", "Pure Power", "Sheer Force")) roll = roll < 9 ? 14 : 15;
+        roll += attacker.boosts.atk;
+        basePower *= roll >= 15 ? 3 : roll >= 13 ? 2 : roll >= 9 ? 1.5 : roll >= 3 ? 1 : 0.5;
+      }
       if (move.named("Acrobatics", "Nature Power")) {
         basePower = 110;
       }
@@ -2926,7 +2358,7 @@ function calculateBasePowerSMSS(
     case "Chess Board":
       if (
         move.named(
-          "Ancient Power",
+          "Ancient Power", "Barrage",
           "Psychic",
           "Secret Power",
           "Strength",
@@ -2939,30 +2371,22 @@ function calculateBasePowerSMSS(
           "Nature Power",
           "Shadow Sneak",
           "Smart Strike",
-          "Sucker Punch"
+          "Sucker Punch", "Kowtow Cleave", "Thunderclap", "Upper Hand"
         )
       ) {
         basePower *= 1.5;
       }
-      if (
-        move.named(
-          "Stomping Tantrum",
-          "Tectonic Rage",
-          "Splintered Stormshards"
-        )
-      ) {
-        basePower *= 1.3;
-      }
+      if (move.named("Barrage")) basePower *= 2;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
       break;
     case "Corrosive":
-      if (move.named("Acid", "Acid Spray", "Nature Power")) {
+      if (move.named("Acid", "Acid Spray", "Snap Trap", "Nature Power")) {
         basePower *= 2;
       } else if (
         move.named(
-          "Mud Bomb",
+          "Apple Acid", "Mud Bomb",
           "Mud Shot",
           "Mud-Slap",
           "Muddy Water",
@@ -2972,7 +2396,7 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (move.named("Seed Flare", "Splintered Stormshards")) {
+      } else if (move.named("Seed Flare")) {
         basePower *= 1.3;
       }
       desc.moveBP = basePower;
@@ -3125,6 +2549,8 @@ function calculateBasePowerSMSS(
     case "Desert":
       if (
         move.named(
+          "Bone Club", "Bone Rush", "Bonemerang", "Shadow Bone",
+          "Hydro Steam", "Scald", "Steam Eruption", "Scorching Sands", "Sandsear Storm",
           "Burn Up",
           "Dig",
           "Heat Wave",
@@ -3143,7 +2569,7 @@ function calculateBasePowerSMSS(
         basePower *= 1.3;
       }
       if (
-        (move.hasType("Water") && isGrounded(attacker, field)) ||
+        (move.hasType("Water") && isGrounded(attacker, field) && !move.named("Hydro Steam", "Scald", "Steam Eruption")) ||
         (move.hasType("Electric") && isGrounded(defender, field))
       ) {
         basePower *= 0.5;
@@ -3218,7 +2644,7 @@ function calculateBasePowerSMSS(
     case "Factory":
       if (
         move.named(
-          "Flash Cannon",
+          "Double Iron Bash", "Flash Cannon",
           "Gear Grind",
           "Nature Power",
           "Gyro Ball",
@@ -3226,11 +2652,11 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 2;
-      } else if (move.named("Steamroller", "Techno Blast")) {
+      } else if (move.named("Spin Out", "Steamroller", "Super U.M.D. Move", "Techno Blast")) {
         basePower *= 1.5;
       } else if (
         move.named(
-          "Splintered Stormshards",
+          "Aura Wheel", "Overdrive", "Gigavolt Havoc",
           "Bulldoze",
           "Discharge",
           "Earthquake",
@@ -3244,7 +2670,7 @@ function calculateBasePowerSMSS(
         basePower *= 1.3;
       }
       if (move.hasType("Electric")) {
-        basePower *= 1.5;
+        basePower *= 1.2;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
@@ -3313,11 +2739,8 @@ function calculateBasePowerSMSS(
         basePower *= 1.3;
       } else if (move.named("Splintered Stormshards")) {
         basePower *= 1.3;
-      } else if (move.named("Cut")) {
+      } else if (move.named("Cut") && !field.hasTerrain("Flower Garden 1")) {
         basePower *= 1.5;
-        if (defender.hasType("Grass")) {
-          basePower *= 2;
-        }
       } else if (
         move.named(
           "Petal Blizzard",
@@ -3343,7 +2766,7 @@ function calculateBasePowerSMSS(
           basePower *= 2;
         }
       } else if (move.hasType("Bug")) {
-        if (field.hasTerrain("Flower Garden 2", "Flower Garden 3")) {
+        if (field.hasTerrain("Flower Garden 3")) {
           basePower *= 1.5;
         } else if (field.hasTerrain("Flower Garden 4", "Flower Garden 5")) {
           basePower *= 2;
@@ -3363,37 +2786,11 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Forest":
-      if (move.named("Attack order", "Cut", "Electroweb")) {
-        if (move.named("Cut") && defender.hasType("Grass")) {
-          basePower *= 3;
-        } else {
-          basePower *= 1.5;
-        }
-      } else if (move.named("Muddy Water", "Surf")) {
-        basePower *= 0.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Eruption",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive"
-        ) &&
-        !field.hasWeather("Rain", "Heavy Rain")
-      ) {
-        basePower *= 1.3;
-      }
-      if (
-        move.hasType("Grass") ||
-        (move.hasType("Bug") && move.category === "Special")
-      ) {
-        basePower *= 1.5;
-      }
+      if (move.named("Cut")) basePower *= 2;
+      if (move.named("Air Cutter", "Air Slash", "Breaking Swipe", "Fury Cutter", "Gale Strike", "Psycho Cut", "Slash", "Attack Order", "Branch Poke", "Electroweb", "Grav Apple")) basePower *= 1.5;
+      if (move.named("Muddy Water", "Surf")) basePower *= 0.5;
+      if (move.hasType("Grass") || (move.hasType("Bug") && move.category === "Special")) basePower *= 1.5;
+      if (attacker.hasAbility("Jungle Beat") && move.flags.sound) basePower *= 1.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -3636,7 +3033,7 @@ function calculateBasePowerSMSS(
           "Future Sight",
           "Hyperspace Fury",
           "Hyperspace Hole",
-          "Meteor Mash",
+          "Meteor Beam", "Light That Burns the Sky", "Meteor Mash",
           "Moonblast",
           "Spacial Rend",
           "Nature Power",
@@ -3660,7 +3057,7 @@ function calculateBasePowerSMSS(
           "Earth Power",
           "Eruption",
           "Flash Cannon",
-          "FleurCannon",
+          "Fleur Cannon",
           "Freeze Shock",
           "Fusion Bolt",
           "Fusion Flare",
@@ -3670,7 +3067,7 @@ function calculateBasePowerSMSS(
           "Luster Purge",
           "Magma Storm",
           "Mind Blown",
-          "Mirro Shot",
+          "Mirror Beam", "Mirror Shot",
           "Mist Ball",
           "Moongeist Beam",
           "Multi-Attack",
@@ -3701,7 +3098,7 @@ function calculateBasePowerSMSS(
           "V-Create",
           "Continental Crush",
           "Genesis Supernova",
-          "Menacing Moonraze Maeltrom",
+          "Menacing Moonraze Maelstrom",
           "Searing Sunraze Smash",
           "Soul-Stealing 7-Star Strike"
         )
@@ -3718,23 +3115,8 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Psychic":
-      if (
-        move.named(
-          "Aura Sphere",
-          "Hex",
-          "Magical Leaf",
-          "Mind Blown",
-          "Moonblast",
-          "Mystical Fire"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
-      }
-      if (isGrounded(attacker, field) && move.hasType("Psychic")) {
-        basePower *= 1.5;
-      }
+      if (move.named("Aura Sphere", "Focus Blast", "Hex", "Magical Leaf", "Mind Blown", "Moonblast", "Mystical Fire", "Secret Power") || move.name.startsWith("Hidden Power")) basePower *= 1.5;
+      if (isGrounded(attacker, field) && move.hasType("Psychic")) basePower *= 1.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -3824,8 +3206,6 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
       }
       if (move.hasType("Rock")) {
         basePower *= 1.5;
@@ -3839,57 +3219,12 @@ function calculateBasePowerSMSS(
     case "Short-Circuit 0.8":
     case "Short-Circuit 1.2":
     case "Short-Circuit 1.5":
-      if (
-        move.named(
-          "Flash Cannon",
-          "Gear Grind",
-          "Gyro Ball",
-          "Magnet Bomb",
-          "Magnet Bomb",
-          "Muddy Water",
-          "Surf",
-          "Dazzling Gleam",
-          "Hydro Vortex"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Night Slash",
-          "Dark Pulse",
-          "Night Daze",
-          "Shadow Ball",
-          "Shadow Bone",
-          "Shadow Claw",
-          "Shadow Force",
-          "Shadow Punch",
-          "Shadow Sneak",
-          "Charge Beam",
-          "Discharge",
-          "Nature Power",
-          "Parabolic Charge",
-          "Wild Charge",
-          "Gigavolt Havoc"
-        )
-      ) {
-        basePower *= 1.3;
-      } else if (move.named("Light That Burns the Sky")) {
-        basePower *= 0.5;
-      }
-      if (move.hasType("Electric")) {
-        if (field.hasTerrain("Short-Circuit 0.5")) {
-          basePower *= 0.5;
-        } else if (field.hasTerrain("Short-Circuit 0.8")) {
-          basePower *= 0.8;
-        } else if (field.hasTerrain("Short-Circuit 1.2")) {
-          basePower *= 1.2;
-        } else if (field.hasTerrain("Short-Circuit 1.5")) {
-          basePower *= 1.5;
-        } else if (field.hasTerrain("Short-Circuit 2")) {
-          basePower *= 2;
-        }
-      }
+      if (move.named("Steel Beam")) basePower *= 1.667;
+      if (move.named("Flash Cannon", "Gear Grind", "Gyro Ball", "Magnet Bomb", "Muddy Water", "Surf", "Dazzling Gleam", "Hydro Vortex", "Lumina Crash", "Super U.M.D. Move")) basePower *= 1.5;
+      if (move.named("Night Slash", "Dark Pulse", "Night Daze", "Phantom Force", "Shadow Ball", "Shadow Bone", "Shadow Claw", "Shadow Force", "Shadow Punch", "Shadow Sneak")) basePower *= 1.3;
+      if (move.named("Aura Wheel", "Charge Beam", "Discharge", "Overdrive", "Parabolic Charge", "Wild Charge", "Gigavolt Havoc", "Splintered Stormshards") || move.named("Super U.M.D. Move") && move.category === "Special") basePower *= 1.3;
+      if (move.named("Light That Burns the Sky")) basePower *= 0.5;
+      if (move.hasType("Electric")) basePower *= field.overlay === "Electric" ? 2 : Number(field.terrain!.split(" ")[1]);
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4082,33 +3417,11 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Swamp":
-      if (move.named("Explosion", "Mind blown", "Self-Destruct")) {
-        basePower *= 0;
-      } else if (
-        move.named(
-          "Smack Down",
-          "Thousand Arrows",
-          "Brine",
-          "Mud Bomb",
-          "Gunk Shot",
-          "Mud Shot",
-          "Mud-Slap",
-          "Muddy Water",
-          "Nature Power",
-          "Sludge Wave",
-          "Surf",
-          "Hydro Vortex"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (move.named("Bulldoze", "Earthquake", "Magnitude")) {
-        basePower *= 0.25;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
-      }
-      if (move.hasType("Poison") && isGrounded(defender, field)) {
-        basePower *= 1.5;
-      }
+      if (move.hasType("Bug", "Grass", "Water")) basePower *= 1.3;
+      if (move.hasType("Fire")) basePower *= 0.8;
+      if (move.named("Smack Down", "Thousand Arrows", "Brine", "Gunk Shot", "Hydro Vortex", "Mud Barrage",
+          "Mud Bomb", "Mud Shot", "Mud-Slap", "Muddy Water", "Savage Spin-Out", "Sludge Wave")) basePower *= 1.5;
+      if (move.named("Bulldoze", "Earthquake", "Magnitude")) basePower *= 0.25;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4239,7 +3552,7 @@ function calculateBasePowerSMSS(
       break;
     // UI: Dimensional Field | Internal: Dimensional
     case "Dimensional":
-      if (move.hasType("Dark")) {
+      if (move.hasType("Dark", "Shadow")) {
         basePower *= 1.5;
       } else if (move.hasType("Ghost")) {
         basePower *= 1.2;
@@ -4373,6 +3686,7 @@ function calculateBasePowerSMSS(
       break;
     // UI: Colosseum Field | Internal: Colosseum
     case "Colosseum":
+      if (attacker.hasAbility("Skill Link") && move.hits > 1) basePower *= 1.2;
       if (move.named(
         "Beat Up", "Fell Stinger", "Pay Day", "Pursuit", "Reversal"
       )) {
@@ -4514,7 +3828,7 @@ function calculateBasePowerSMSS(
     case "Concert Venue": {
       // Temporary manual setting:
       // 0 = No Hype, 1 = Low Hype, 2 = Hyped, 3 = Super Hyped
-      const concertHype: number = 1;
+      const concertHype = field.concertHype;
 
       if (move.flags.sound) {
         basePower *= 1.5;
@@ -4627,6 +3941,11 @@ function calculateBPModsSMSS(
   turnOrder: string
 ): number[] {
   var bpMods = [];
+  if (field.overlay === "Psychic" && !field.hasTerrain("Psychic")) {
+    if (isGrounded(attacker, field) && move.hasType("Psychic")) bpMods.push(5325);
+    if (move.named("Aura Sphere", "Focus Blast", "Hex", "Magical Leaf", "Mind Blown", "Moonblast", "Mystical Fire", "Secret Power") || move.name.startsWith("Hidden Power")) bpMods.push(6144);
+  }
+
   if (field.hasTerrain("Water", "Underwater") && attacker.hasAbility("Propeller Tail") &&
       (gen.moves.get(toID(move.originalName))?.priority || 0) > 0) bpMods.push(6144);
 
@@ -4665,8 +3984,8 @@ function calculateBPModsSMSS(
   }
   if (
     (move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
-    (move.named("Brine") && defender.curHP() <= defender.maxHP() / 2) ||
-    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist", "Murkwater"))) ||
+    (move.named("Brine") && (defender.curHP() <= defender.maxHP() / 2 || field.hasTerrain("Deux Finalis"))) ||
+    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater"))) ||
     (move.named("Venoshock") &&
       (defender.hasStatus("psn", "tox") ||
         field.hasTerrain(
@@ -4682,7 +4001,7 @@ function calculateBPModsSMSS(
   } else if (
     move.named("Expanding Force") &&
     isGrounded(attacker, field) &&
-    field.hasTerrain("Psychic")
+    (field.hasTerrain("Psychic") || field.overlay === "Psychic")
   ) {
     move.target = "allAdjacentFoes";
     bpMods.push(6144);
@@ -4717,17 +4036,19 @@ function calculateBPModsSMSS(
       move.category === "Special") ||
     (attacker.hasAbility("Toxic Boost") &&
       (attacker.hasStatus("psn", "tox") ||
-        field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater", "Wasteland")) &&
+        (field.hasTerrain("Corrosive") && isGrounded(attacker, field)) ||
+        field.hasTerrain("Corrosive Mist", "Murkwater", "Wasteland")) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Mega Launcher") && move.flags.pulse) ||
     (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||
     (attacker.hasAbility("Steely Spirit") && move.hasType("Steel"))
   ) {
-    bpMods.push(6144);
+    bpMods.push(field.hasTerrain("Corrupted Cave") && attacker.hasAbility("Toxic Boost") ? 8192 : 6144);
     desc.attackerAbility = attacker.ability;
   }
+  if (field.hasTerrain("Corrupted Cave") && attacker.hasAbility("Corrosion")) bpMods.push(6144);
   if (attacker.hasAbility("Technician")) {
-    if (field.hasTerrain("Factory") && basePower <= 80) {
+    if (field.hasTerrain("Factory", "Concert Venue") && basePower <= 80) {
       bpMods.push(6144);
       desc.attackerAbility = attacker.ability;
     } else if (basePower <= 60) {
@@ -4737,9 +4058,9 @@ function calculateBPModsSMSS(
   }
   var aura = "".concat(move.type, " Aura");
   var isAttackerAura = attacker.hasAbility(aura);
-  var isDefenderAura = defender.hasAbility(aura);
+  var isDefenderAura = !field.hasTerrain("Deux Finalis") && defender.hasAbility(aura);
   var isUserAuraBreak =
-    attacker.hasAbility("Aura Break") || defender.hasAbility("Aura Break");
+    attacker.hasAbility("Aura Break") || (!field.hasTerrain("Deux Finalis") && defender.hasAbility("Aura Break"));
   var isFieldAuraBreak = field.isAuraBreak;
   var isFieldFairyAura = field.isFairyAura && move.type === "Fairy";
   var isFieldDarkAura = field.isDarkAura && move.type === "Dark";
@@ -4765,9 +4086,9 @@ function calculateBPModsSMSS(
     (attacker.hasAbility("Analytic") &&
       (turnOrder !== "first" || field.defenderSide.isSwitching === "out")) ||
     (attacker.hasAbility("Tough Claws") && move.flags.contact) ||
-    (attacker.hasAbility("Punk Rock") && move.flags.sound)
+    (attacker.hasAbility("Punk Rock", "Jungle Beat") && move.flags.sound)
   ) {
-    bpMods.push(5325);
+    bpMods.push(field.hasTerrain("Big Top") && attacker.hasAbility("Punk Rock", "Jungle Beat") && move.flags.sound ? 6144 : 5325);
     desc.attackerAbility = attacker.ability;
   }
   if (field.attackerSide.isBattery && move.category === "Special") {
@@ -4775,7 +4096,7 @@ function calculateBPModsSMSS(
     desc.isBattery = true;
   }
   if (field.attackerSide.isPowerSpot) {
-    bpMods.push(5325);
+    bpMods.push(field.hasTerrain("Psychic", "Haunted", "Bewitched Woods", "Deux Finalis") ? 6144 : 5325);
     desc.isPowerSpot = true;
   }
   if (
@@ -4842,6 +4163,7 @@ function calculateBPModsSMSS(
     bpMods.push(5120);
     desc.defenderAbility = defender.ability;
   }
+  if (field.hasTerrain("Dimensional", "Frozen Dimensional", "Infernal", "Deux Finalis") && attacker.hasItem("Soul Dew") && attacker.named("Latios", "Latias", "Latios-Mega", "Latias-Mega") && move.hasType("Dark")) bpMods.push(6144);
   if (attacker.hasItem("".concat(move.type, " Gem"))) {
     bpMods.push(5325);
     desc.attackerItem = attacker.item;
@@ -4939,6 +4261,7 @@ function calculateAttackSMSS(
     attack = pokeRound((attack * 3) / 2);
     desc.attackerAbility = attacker.ability;
   }
+  if (field.hasTerrain("Glitch") && move.category === "Special") attack = glitchSpecial(gen, attackSource, isCritical, true, defender.hasAbility("Unaware"));
   var atMods = calculateAtModsSMSS(gen, attacker, defender, move, field, desc);
   attack = OF16(
     Math.max(1, pokeRound((attack * chainMods(atMods, 410, 131072)) / 4096))
@@ -4969,9 +4292,8 @@ function calculateAtModsSMSS(
     (attacker.hasAbility("Solar Power") &&
       field.hasWeather("Sun", "Harsh Sunshine") &&
       move.category === "Special") ||
-    (attacker.named("Cherrim") &&
-      attacker.hasAbility("Flower Gift") &&
-      field.hasWeather("Sun", "Harsh Sunshine") &&
+    (attacker.hasAbility("Flower Gift") &&
+      ((attacker.named("Cherrim") && (field.hasWeather("Sun", "Harsh Sunshine") || field.hasTerrain("Bewitched Woods"))) || (field.terrain || "").startsWith("Flower Garden ")) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Gorilla Tactics") &&
       move.category === "Physical" &&
@@ -4982,7 +4304,7 @@ function calculateAtModsSMSS(
     desc.weather = field.weather;
   } else if (
     field.attackerSide.isFlowerGift &&
-    field.hasWeather("Sun", "Harsh Sunshine") &&
+    (field.hasWeather("Sun", "Harsh Sunshine") || field.hasTerrain("Bewitched Woods") || (field.terrain || "").startsWith("Flower Garden ")) &&
     move.category === "Physical"
   ) {
     atMods.push(6144);
@@ -4998,7 +4320,7 @@ function calculateAtModsSMSS(
         (attacker.hasAbility("Torrent") && move.hasType("Water")) ||
         (attacker.hasAbility("Swarm") && move.hasType("Bug")))) ||
     (attacker.hasAbility("Overgrow") &&
-      attacker.curHP() <= attacker.maxHP() * 0.75 &&
+      attacker.curHP() <= attacker.maxHP() * 0.66 &&
       field.hasTerrain("Flower Garden 2") &&
       move.hasType("Grass")) ||
     (attacker.hasAbility("Overgrow") &&
@@ -5033,7 +4355,7 @@ function calculateAtModsSMSS(
     (move.category === "Special" &&
       (attacker.abilityOn || field.hasTerrain("Electric")) &&
       attacker.hasAbility("Plus", "Minus")) ||
-    (field.hasTerrain(
+    (move.category === "Special" && field.hasTerrain(
       "Short-Circuit 0.5",
       "Short-Circuit 0.8",
       "Short-Circuit 1.2",
@@ -5042,7 +4364,10 @@ function calculateAtModsSMSS(
     ) &&
       attacker.hasAbility("Plus", "Minus"))
   ) {
-    if (attacker.hasAbility("Swarm") && field.hasTerrain("Flower Garden 3")) {
+    if (attacker.hasAbility("Overgrow") && field.hasTerrain("Flower Garden 3")) {
+      atMods.push(6554);
+      desc.attackerAbility = attacker.ability;
+    } else if (attacker.hasAbility("Swarm") && field.hasTerrain("Flower Garden 3")) {
       atMods.push(7373);
       desc.attackerAbility = attacker.ability;
     } else if (
@@ -5082,14 +4407,12 @@ function calculateAtModsSMSS(
     desc.attackerAbility = attacker.ability;
   }
   if (attacker.hasAbility("Quark Drive") &&
-      (field.hasTerrain("Electric") || field.overlay === "Electric" || attacker.hasItem("Booster Energy")) &&
+      (field.hasTerrain("Electric", "Glitch") || field.overlay === "Electric" || attacker.hasItem("Booster Energy")) &&
       getMostProficientStat(attacker, gen) === (move.category === "Physical" ? "atk" : "spa")) {
     atMods.push(5325);
     desc.attackerAbility = attacker.ability;
   }
-  if (attacker.hasItem("Eviolite") && field.hasTerrain("Glitch")) {
-    atMods.push(6144);
-  } else if (
+  if (
     attacker.hasItem("Elemental Seed") &&
     field.hasTerrain("Electric") &&
     move.hasType("Electric")
@@ -5102,7 +4425,7 @@ function calculateAtModsSMSS(
     (attacker.hasAbility("Rocky Payload") && move.hasType("Rock")) ||
     (attacker.hasAbility("Sharpness") && move.flags.slicing)
   ) {
-    atMods.push(6144);
+    atMods.push(attacker.hasAbility("Rocky Payload") && field.hasTerrain("Rocky", "Superheated") ? 8192 : 6144);
     desc.attackerAbility = attacker.ability;
   } else if (attacker.hasAbility("Steelworker") && move.hasType("Steel")) {
     if (field.hasTerrain("Factory")) {
@@ -5117,11 +4440,11 @@ function calculateAtModsSMSS(
     desc.attackerAbility = attacker.ability;
   } else if (
     (attacker.hasAbility("Water Bubble") && move.hasType("Water")) ||
-    (attacker.hasAbility("Huge Power", "Pure Power") &&
+    ((attacker.hasAbility("Huge Power") || attacker.hasAbility("Pure Power") && !field.hasTerrain("Psychic") && field.overlay !== "Psychic") &&
       move.category === "Physical") ||
     (attacker.hasAbility("Pure Power") &&
       move.category === "Special" &&
-      field.hasTerrain("Psychic"))
+      (field.hasTerrain("Psychic") || field.overlay === "Psychic"))
   ) {
     atMods.push(8192);
     desc.attackerAbility = attacker.ability;
@@ -5134,6 +4457,7 @@ function calculateAtModsSMSS(
     atMods.push(2048);
     desc.defenderAbility = defender.ability;
   }
+  if (!(field.hasTerrain("Glitch") && move.category === "Special")) {
   if (
     (attacker.hasItem("Thick Club") &&
       attacker.named(
@@ -5160,6 +4484,7 @@ function calculateAtModsSMSS(
   ) {
     atMods.push(6144);
     desc.attackerItem = attacker.item;
+  }
   }
   return atMods;
 }
@@ -5210,6 +4535,7 @@ function calculateDefenseSMSS(
     desc.defenseBoost =
       defender.boosts[defenseStat as keyof typeof defender.boosts];
   }
+  if (field.hasTerrain("Glitch") && !hitsPhysical) defense = glitchSpecial(gen, defender, isCritical, false, attacker.hasAbility("Unaware"));
   if (field.hasWeather("Sand") && defender.hasType("Rock") && !hitsPhysical) {
     defense = pokeRound((defense * 3) / 2);
     desc.weather = field.weather;
@@ -5247,8 +4573,15 @@ function calculateDfModsSMSS(
     hitsPhysical = false;
   }
   var dfMods = [];
+  if (field.hasTerrain("Deux Finalis")) {
+    if (!field.hasWeather("Rain", "Heavy Rain") && !attacker.hasAbility("Damp") && !defender.hasAbility("Damp") &&
+        !attacker.hasAbility("Beads of Ruin", "Sword of Ruin") &&
+        (defender.hasType("Dark", "Dragon", "Normal") || defender.hasAbility("Aura Break", "Dark Aura", "Fairy Aura", "Purifying Salt"))) dfMods.push(5325);
+    if (attacker.hasStatus("ptr") && ((hitsPhysical && defender.hasAbility("Vessel of Ruin")) || (!hitsPhysical && defender.hasAbility("Tablets of Ruin")))) dfMods.push(5325);
+  }
+  if (field.hasTerrain("Dimensional") && defender.hasType("Ghost")) dfMods.push(6144);
   if (defender.hasAbility("Quark Drive") &&
-      (field.hasTerrain("Electric") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
+      (field.hasTerrain("Electric", "Glitch") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
       getMostProficientStat(defender, gen) === (hitsPhysical ? "def" : "spd")) {
     dfMods.push(5325);
     desc.defenderAbility = defender.ability;
@@ -5301,7 +4634,7 @@ function calculateDfModsSMSS(
         "Rainbow",
         "Fairy Tale",
         "Dragon's Den",
-        "Starlight"
+        "Starlight", "Deux Finalis"
       ) &&
       hitsPhysical
     ) {
@@ -5309,10 +4642,11 @@ function calculateDfModsSMSS(
       desc.defenderAbility = defender.ability;
     }
   } else if (
-    defender.named("Cherrim") &&
+    (defender.named("Cherrim") || (field.terrain || "").startsWith("Flower Garden ")) &&
     defender.hasAbility("Flower Gift") &&
     (field.hasWeather("Sun", "Harsh Sunshine") ||
       field.hasTerrain(
+        "Bewitched Woods",
         "Flower Garden 1",
         "Flower Garden 2",
         "Flower Garden 3",
@@ -5326,7 +4660,7 @@ function calculateDfModsSMSS(
     desc.weather = field.weather;
   } else if (
     field.defenderSide.isFlowerGift &&
-    field.hasWeather("Sun", "Harsh Sunshine") &&
+    (field.hasWeather("Sun", "Harsh Sunshine") || field.hasTerrain("Bewitched Woods") || (field.terrain || "").startsWith("Flower Garden ")) &&
     !hitsPhysical
   ) {
     dfMods.push(6144);
@@ -5343,6 +4677,7 @@ function calculateDfModsSMSS(
     dfMods.push(8192);
     desc.defenderAbility = defender.ability;
   }
+  if (!(field.hasTerrain("Glitch") && !hitsPhysical)) {
   if (
     (defender.hasItem("Eviolite") &&
       ((_a = gen.species.get(toID(defender.name))) === null || _a === void 0
@@ -5371,6 +4706,7 @@ function calculateDfModsSMSS(
     dfMods.push(8192);
     desc.defenderItem = defender.item;
   }
+  }
   return dfMods;
 }
 
@@ -5388,6 +4724,12 @@ function calculateFinalModsSMSS(
     isCritical = false;
   }
   var finalMods = [];
+  if (defender.hasType("Grass")) {
+    if (field.hasTerrain("Flower Garden 3")) finalMods.push(3072);
+    if (field.hasTerrain("Flower Garden 4")) finalMods.push(2703);
+    if (field.hasTerrain("Flower Garden 5")) finalMods.push(2048);
+  }
+
   if (field.hasTerrain("Misty") && move.hasType("Poison") &&
       (defender.hasAbility("Pastel Veil") || field.defenderSide.isPastelVeil)) finalMods.push(2048);
 
@@ -5395,43 +4737,23 @@ function calculateFinalModsSMSS(
     (attacker.hasAbility("Queenly Majesty") &&
       field.hasTerrain("Chess Board", "Fairy Tale")) ||
     (field.hasTerrain("Starlight", "New World") &&
-      attacker.hasAbility("Victory Star"))
+      (attacker.hasAbility("Victory Star") || field.hasTerrain("New World") && field.attackerSide.isVictoryStar))
   ) {
     finalMods.push(6144);
     desc.attackerAbility = attacker.ability;
   }
   if (field.hasTerrain("Chess Board")) {
-    if (
-      move.named(
-        "Ancient Power",
-        "Psychic",
-        "Secret Power",
-        "Strength",
-        "Continental Crush",
-        "Shattered Psyche"
-      ) &&
-      defender.hasAbility("Oblivious", "Simple", "Unaware", "Klutz")
-    ) {
-      finalMods.push(8192);
-      desc.defenderAbility = defender.ability;
-    } else if (
-      move.named(
-        "Ancient Power",
-        "Psychic",
-        "Secret Power",
-        "Strength",
-        "Continental Crush",
-        "Shattered Psyche"
-      ) &&
-      defender.hasAbility(
-        "Adaptability",
-        "Synchronize",
-        "Anticipation",
-        "Telepathy"
-      )
-    ) {
-      finalMods.push(2048);
-      desc.defenderAbility = defender.ability;
+    if (attacker.chessPiece === "Queen" && !attacker.hasAbility("Queenly Majesty")) finalMods.push(6144);
+    if (attacker.chessPiece === "Knight") {
+      if (defender.chessPiece === "Queen") finalMods.push(12288);
+      if (field.gameType !== "Singles" && ["allAdjacent", "allAdjacentFoes"].includes(move.target)) finalMods.push(5120);
+    }
+    if (attacker.hasAbility("Illusion") && attacker.abilityOn || attacker.hasAbility("Gorilla Tactics", "Reckless")) finalMods.push(4915);
+    if (attacker.hasAbility("Competitive")) finalMods.push(Math.floor(4096 * (1 + Math.min(1, (1 - attacker.curHP() / attacker.maxHP()) / 0.8))));
+    if (move.named("Ancient Power", "Barrage", "Psychic", "Secret Power", "Strength", "Continental Crush", "Shattered Psyche")) {
+      const resistant = defender.hasAbility("Adaptability", "Synchronize", "Anticipation", "Telepathy");
+      if (resistant && !defender.isConfused) finalMods.push(2048);
+      else if (!resistant && (defender.isConfused || defender.hasAbility("Defeatist", "Oblivious", "Simple", "Unaware", "Klutz"))) finalMods.push(8192);
     }
   }
   if (
@@ -5495,12 +4817,16 @@ function calculateFinalModsSMSS(
     finalMods.push(2048);
     desc.defenderAbility = defender.ability;
   }
+  if (attacker.hasAbility("Fire Mane") && move.hasType("Fire")) {
+    finalMods.push(field.hasTerrain("Superheated", "Burning") ? 8192 : 6144);
+    desc.attackerAbility = attacker.ability;
+  }
   if (defender.hasAbility("Solid Rock", "Filter") && typeEffectiveness > 1) {
     finalMods.push(3072);
     desc.defenderAbility = defender.ability;
   }
   if (
-    field.hasTerrain("Mountain", "Snowy Mt", "Sky") &&
+    field.hasTerrain("Mountain", "Snowy Mt", "Sky", "Superheated") &&
     attacker.hasAbility("Long Reach")
   ) {
     finalMods.push(6144);
@@ -5530,7 +4856,15 @@ function calculateFinalModsSMSS(
     }
   }
   if (defender.hasAbility("Shadow Shield")) {
-    if (field.hasTerrain("Dark Crystal", "Starlight", "New World")) {
+    if (field.hasTerrain("Dimensional")) {
+      finalMods.push(2048);
+    } else if (field.hasTerrain("New World")) {
+      finalMods.push(3072);
+      if (defender.curHP() === defender.maxHP() && !field.defenderSide.isSR &&
+          (!field.defenderSide.spikes || !isGrounded(defender, field)) &&
+          !attacker.hasAbility("Parental Bond (Child)")) finalMods.push(2048);
+      desc.defenderAbility = defender.ability;
+    } else if (field.hasTerrain("Dark Crystal", "Starlight", "New World")) {
       if (
         defender.curHP() === defender.maxHP() &&
         !field.defenderSide.isSR &&
@@ -5559,10 +4893,10 @@ function calculateFinalModsSMSS(
     desc.isFriendGuard = true;
   }
   if (
-    defender.hasAbility("Flower Veil") &&
+    (defender.hasAbility("Flower Veil") || (field.defenderSide.isFlowerVeil && defender.hasType("Grass"))) &&
     field.hasTerrain("Flower Garden 3", "Flower Garden 4", "Flower Garden 5")
   ) {
-    finalMods.push(3072);
+    finalMods.push(2048);
     desc.defenderAbility = defender.ability;
     desc.terrain = field.terrain;
   }
@@ -5587,6 +4921,9 @@ function calculateFinalModsSMSS(
       finalMods.push(8192);
     }
     desc.attackerItem = attacker.item;
+  }
+  if (field.hasTerrain("Concert Venue") && field.concertHype === 3 && !attacker.hasItem("Metronome") && move.timesUsedWithMetronome! >= 1) {
+    finalMods.push(4096 + Math.min(5, Math.floor(move.timesUsedWithMetronome!)) * 819);
   }
   if (
     move.hasType(getBerryResistType(defender.item)) &&
@@ -5617,4 +4954,20 @@ function hasTerrainSeed(pokemon: Pokemon) {
     pokemon.hasItem("Grassy Seed") ||
     pokemon.hasItem("Psychic Seed")
   );
+}
+
+// Glitch unifies the two special stats after stages and held-item modifiers.
+function glitchSpecial(gen: Generation, pokemon: Pokemon, critical: boolean, offense: boolean, unaware: boolean): number {
+  const value = (stat: 'spa' | 'spd') => {
+    let n = unaware || critical && (offense ? pokemon.boosts[stat] < 0 : pokemon.boosts[stat] > 0) ? pokemon.rawStats[stat] : pokemon.stats[stat];
+    if (stat === 'spa') {
+      if (pokemon.hasItem('Choice Specs')) n = pokeRound(n * 1.5);
+      if (pokemon.hasItem('Deep Sea Tooth') && pokemon.named('Clamperl') || pokemon.hasItem('Light Ball') && pokemon.name.includes('Pikachu')) n *= 2;
+    } else {
+      if (pokemon.hasItem('Assault Vest') || pokemon.hasItem('Eviolite') && gen.species.get(toID(pokemon.name))?.nfe) n = pokeRound(n * 1.5);
+      if (pokemon.hasItem('Deep Sea Scale') && pokemon.named('Clamperl')) n *= 2;
+    }
+    return n;
+  };
+  return Math.max(value('spa'), value('spd'));
 }
