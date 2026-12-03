@@ -20,8 +20,12 @@ exports.__esModule = true;
 var Field = (function () {
     function Field(field) {
         if (field === void 0) { field = {}; }
+        var _a;
+        this.concertHype = Math.max(0, Math.min(3, (_a = field.concertHype) !== null && _a !== void 0 ? _a : 1));
         this.gameType = field.gameType || 'Singles';
         this.terrain = field.terrain;
+        this.overlay = field.overlay;
+        this.highStrikerRoll = field.highStrikerRoll;
         this.weather = field.weather;
         this.isMagicRoom = !!field.isMagicRoom;
         this.isWonderRoom = !!field.isWonderRoom;
@@ -57,9 +61,12 @@ var Field = (function () {
     };
     Field.prototype.clone = function () {
         return new Field({
+            concertHype: this.concertHype,
             gameType: this.gameType,
             weather: this.weather,
             terrain: this.terrain,
+            overlay: this.overlay,
+            highStrikerRoll: this.highStrikerRoll,
             isMagicRoom: this.isMagicRoom,
             isWonderRoom: this.isWonderRoom,
             isGravity: this.isGravity,
@@ -80,6 +87,8 @@ exports.Field = Field;
 var Side = (function () {
     function Side(side) {
         if (side === void 0) { side = {}; }
+        var _a;
+        this.beatUpParty = (_a = side.beatUpParty) === null || _a === void 0 ? void 0 : _a.slice();
         this.spikes = side.spikes || 0;
         this.steelsurge = !!side.steelsurge;
         this.vinelash = !!side.vinelash;
@@ -96,6 +105,20 @@ var Side = (function () {
         this.isHelpingHand = !!side.isHelpingHand;
         this.isFlowerGift = !!side.isFlowerGift;
         this.isFriendGuard = !!side.isFriendGuard;
+        this.isPastelVeil = !!side.isPastelVeil;
+        this.isDiving = !!side.isDiving;
+        this.isVictoryStar = !!side.isVictoryStar;
+        this.isAmuletCoin = !!side.isAmuletCoin;
+        this.nightmareTurns = Math.max(1, Math.floor(side.nightmareTurns || 1));
+        this.fieldType = side.fieldType;
+        this.isFlowerVeil = !!side.isFlowerVeil;
+        this.isIngrain = !!side.isIngrain;
+        this.isAquaRing = !!side.isAquaRing;
+        this.isTarShot = !!side.isTarShot;
+        this.isHealBlocked = !!side.isHealBlocked;
+        this.isNightmare = !!side.isNightmare;
+        this.isEruptionProtected = !!side.isEruptionProtected;
+        this.isTrapped = !!side.isTrapped;
         this.isAuroraVeil = !!side.isAuroraVeil;
         this.isBattery = !!side.isBattery;
         this.isPowerSpot = !!side.isPowerSpot;

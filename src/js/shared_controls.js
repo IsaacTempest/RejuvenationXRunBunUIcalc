@@ -66,6 +66,7 @@ var CALC_STATUS = {
 	'Badly Poisoned': 'tox',
 	'Burned': 'brn',
 	'Asleep': 'slp',
+	'Petrified': 'ptr',
 	'Frozen': 'frz'
 };
 
@@ -939,6 +940,8 @@ function createPokemon(pokeInfo) {
 			evs: evs,
 			isDynamaxed: isDynamaxed,
 			isSaltCure: pokeInfo.find(".saltcure").is(":checked"),
+            chessPiece: pokeInfo.find(".chess-piece").val() || undefined,
+            isConfused: pokeInfo.find(".confused").is(":checked"),
 			alliesFainted: parseInt(pokeInfo.find(".alliesFainted").val()),
 			teraType: teraType,
 			boosts: boosts,
@@ -1025,7 +1028,20 @@ function createField() {
 
 	var createSide = function (i) {
 		return new calc.Side({
-			spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],
+			isDiving: $(i === 0 ? "#divingL" : "#divingR").prop("checked"),
+			nightmareTurns: Number($(i === 0 ? "#nightmareTurnsL" : "#nightmareTurnsR").val()) || 1,
+            isAmuletCoin: $(i === 0 ? "#amuletCoinL" : "#amuletCoinR").prop("checked"),
+            isVictoryStar: $(i === 0 ? "#victoryStarL" : "#victoryStarR").prop("checked"),
+            fieldType: $(i === 0 ? "#fieldTypeL" : "#fieldTypeR").val() || undefined,
+            isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
+            isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
+            beatUpParty: String($(i === 0 ? "#beatUpPartyL" : "#beatUpPartyR").val() || "").split(",").map(Number).filter(function(n) { return n > 0; }).slice(0, 6),
+            isFlowerVeil: $(i === 0 ? "#flowerVeilL" : "#flowerVeilR").prop("checked"),
+            isIngrain: $(i === 0 ? "#ingrainL" : "#ingrainR").prop("checked"),
+            isEruptionProtected: $(i === 0 ? "#eruptionGuardL" : "#eruptionGuardR").prop("checked"),
+            isTrapped: $(i === 0 ? "#trappedL" : "#trappedR").prop("checked"),
+            isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),
+            spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],
 			vinelash: vinelash[i], wildfire: wildfire[i], cannonade: cannonade[i], volcalith: volcalith[i],
 			isReflect: isReflect[i], isLightScreen: isLightScreen[i],
 			isProtected: isProtected[i], isSeeded: isSeeded[i], isForesight: isForesight[i],
@@ -1034,7 +1050,8 @@ function createField() {
 		});
 	};
 	return new calc.Field({
-		gameType: gameType, weather: weather, terrain: terrain,
+		concertHype: Number($("#concertHype").val()),
+		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,
 		isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
 		isBeadsOfRuin: isBeadsOfRuin, isTabletsOfRuin: isTabletsOfRuin,
 		isSwordOfRuin: isSwordOfRuin, isVesselOfRuin: isVesselOfRuin,

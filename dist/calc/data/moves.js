@@ -4142,6 +4142,9 @@ finally {
     finally { if (e_1) throw e_1.error; }
 }
 var SV_PATCH = {
+    'Super U.M.D. Move': { bp: 90, type: 'Steel', category: 'Physical', secondaries: true },
+    'Magma Drift': { bp: 90, type: 'Fire', category: 'Special', target: 'allAdjacent' },
+    'Mud Barrage': { bp: 25, type: 'Ground', category: 'Special', multihit: [2, 5] },
     'Aerial Ace': { isSlicing: true },
     'Air Cutter': { isSlicing: true, isWind: true },
     'Air Slash': { isSlicing: true },
