@@ -486,7 +486,7 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
     texts.push('Corrosive entry damage');
   }
   if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
-    var rockType = gen.types.get(toID(field.hasTerrain('Infernal', 'Superheated') ? 'Fire' : field.hasTerrain('Corrupted Cave') ? 'Poison' : 'Rock'))!;
+    var rockType = gen.types.get(toID(field.hasTerrain('Crystal Fire', 'Crystal Water', 'Crystal Grass', 'Crystal Psychic') ? field.terrain!.slice(8) : field.hasTerrain('Infernal', 'Superheated') ? 'Fire' : field.hasTerrain('Corrupted Cave') ? 'Poison' : 'Rock'))!;
     var effectiveness = rockType.effectiveness[defender.types[0]]! *
         (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1)!;
     damage += Math.floor((effectiveness * defender.maxHP()) / 8);
@@ -667,7 +667,7 @@ export function getEndOfTurn(
           texts.push(damage + ' Stealth Rock damage in Wasteland');
       }
   }
-  else if ((field.hasTerrain('Misty') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
+  else if ((field.hasTerrain('Misty') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) ||
       (field.hasTerrain('Forest') && defender.hasAbility('Sap Sipper')) || (field.hasTerrain('Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2') && defender.hasAbility('Volt Absorb'))) {
       damage += Math.floor(defender.maxHP() / 16);
       if (defender.hasStatus('slp') && field.hasTerrain('Rainbow')) {
@@ -731,6 +731,10 @@ export function getEndOfTurn(
       damage -= Math.floor(defender.maxHP() / (field.defenderSide.isTrapped || TRAPPING.includes(move.name) ? 8 : 16));
       texts.push('Swamp sleep damage');
     }
+  }
+  if ((field.hasTerrain('Rainbow') || field.overlay === 'Rainbow') && (defender.hasStatus('slp') || defender.hasAbility('Comatose'))) {
+    damage += Math.floor(defender.maxHP() / 16);
+    texts.push('Rainbow sleep recovery');
   }
   if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
@@ -895,7 +899,7 @@ export function getEndOfTurn(
     }
   } else if (
     (defender.hasStatus('slp') || defender.hasAbility('Comatose')) &&
-    attacker.hasAbility('Bad Dreams') &&
+    attacker.hasAbility('Bad Dreams') && !field.hasTerrain('Rainbow') && field.overlay !== 'Rainbow' &&
     !defender.hasAbility('Magic Guard')
   ) {
     damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Infernal') ? 4 : 8));

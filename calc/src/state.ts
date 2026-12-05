@@ -41,10 +41,12 @@ export namespace State {
     gameType: I.GameType;
     weather?: I.Weather;
     terrain?: I.Terrain;
-    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
+    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic' | 'Rainbow';
     highStrikerRoll?: number;
+    rainbowType?: I.TypeName;
     isMagicRoom?: boolean;
     isWonderRoom?: boolean;
+    isTargetingAlly?: boolean;
     isGravity?: boolean;
     isAuraBreak?: boolean;
     isFairyAura?: boolean;
@@ -75,6 +77,8 @@ export namespace State {
     isHelpingHand?: boolean;
     isFlowerGift?: boolean;
     isFriendGuard?: boolean;
+    isMirrorArmor?: boolean;
+    isSteelySpirit?: boolean;
     isPastelVeil?: boolean;
     isDiving?: boolean;
     isVictoryStar?: boolean;
