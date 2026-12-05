@@ -1027,6 +1027,7 @@ function createField() {
 		return new calc.Side({
 			isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
             isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
+            isSteelySpirit: $(i === 0 ? "#steelySpiritL" : "#steelySpiritR").prop("checked"),
             isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),
             spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],
 			vinelash: vinelash[i], wildfire: wildfire[i], cannonade: cannonade[i], volcalith: volcalith[i],

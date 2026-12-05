@@ -72,6 +72,7 @@ export namespace State {
     isHelpingHand?: boolean;
     isFlowerGift?: boolean;
     isFriendGuard?: boolean;
+    isSteelySpirit?: boolean;
     isPastelVeil?: boolean;
     isAquaRing?: boolean;
     isTarShot?: boolean;

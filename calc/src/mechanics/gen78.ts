@@ -103,6 +103,10 @@ export function calculateSMSSSV(
       attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
     });
   }
+  if (field.hasTerrain("Fairy Tale")) {
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Fairy"];
+    if (move.named("Nature Power")) move = new Move(gen, "Secret Sword", {isCrit: move.isCrit});
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -426,6 +430,7 @@ export function calculateSMSSSV(
       field.hasTerrain("Crystal Fire", "Crystal Water", "Crystal Grass", "Crystal Psychic")) type = field.terrain!.slice(8) as TypeName;
   if (field.hasTerrain("Holy") && move.named("Multi-Attack") && attacker.hasAbility("RKS System")) type = "Dark";
   if (field.hasTerrain("Holy") && !field.overlay && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = "Normal";
+  if (field.hasTerrain("Fairy Tale") && !field.overlay && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = "Fairy";
   move.type = type;
   if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
 
@@ -3127,37 +3132,13 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Fairy Tale":
-      if (move.hasType("Dragon")) {
-        basePower *= 2;
-      }
-      if (move.named("Draining Kiss")) {
-        basePower *= 2;
-      } else if (
-        move.named(
-          "AirSlash",
-          "Ancient Power",
-          "Fleur Cannon",
-          "Leaf Blade",
-          "Magical Leaf",
-          "Moongeist Beam",
-          "Mystical Fire",
-          "Night Slash",
-          "Psycho Cut",
-          "Relic Song",
-          "Smart Strike",
-          "Solar Blade",
-          "Sparkling Aria",
-          "Menacing Moonraze Maeltrom",
-          "Oceanic Operetta"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
-      }
-      if (move.hasType("Fairy", "Steel")) {
-        basePower *= 1.5;
-      }
+      if (move.hasType("Dragon")) basePower *= 2;
+      if (move.named("Draining Kiss", "Mist Ball")) basePower *= 2;
+      else if (move.named("Ancient Power", "Armor Cannon", "Eerie Spell", "Fleur Cannon",
+        "Magical Leaf", "Menacing Moonraze Maelstrom", "Moongeist Beam", "Mystical Fire",
+        "Oceanic Operetta", "Relic Song", "Sparkling Aria", "Smart Strike", "Behemoth Bash")) basePower *= 1.5;
+      if (move.flags.slicing) basePower *= 1.5;
+      if (move.hasType("Fairy", "Steel")) basePower *= 1.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4571,11 +4552,13 @@ function calculateBPModsSMSS(
       move.category === "Physical") ||
     (attacker.hasAbility("Mega Launcher") && move.flags.pulse) ||
     (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||
-    (attacker.hasAbility("Steely Spirit") && move.hasType("Steel"))
+    (attacker.hasAbility("Steely Spirit") && move.hasType("Steel") && !field.hasTerrain("Fairy Tale"))
   ) {
     bpMods.push(6144);
     desc.attackerAbility = attacker.ability;
   }
+  if (move.hasType("Steel") && field.hasTerrain("Fairy Tale") && attacker.hasAbility("Steely Spirit")) bpMods.push(8192);
+  if (field.attackerSide.isSteelySpirit && move.hasType("Steel")) bpMods.push(field.hasTerrain("Fairy Tale") ? 8192 : 6144);
   if (attacker.hasAbility("Technician")) {
     if (field.hasTerrain("Factory") && basePower <= 80) {
       bpMods.push(6144);
