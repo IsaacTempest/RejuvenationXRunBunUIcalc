@@ -1040,6 +1040,8 @@ function createField() {
             isIngrain: $(i === 0 ? "#ingrainL" : "#ingrainR").prop("checked"),
             isEruptionProtected: $(i === 0 ? "#eruptionGuardL" : "#eruptionGuardR").prop("checked"),
             isTrapped: $(i === 0 ? "#trappedL" : "#trappedR").prop("checked"),
+            isMirrorArmor: $(i === 0 ? "#mirrorArmorL" : "#mirrorArmorR").prop("checked"),
+            isSteelySpirit: $(i === 0 ? "#steelySpiritL" : "#steelySpiritR").prop("checked"),
             isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),
             spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],
 			vinelash: vinelash[i], wildfire: wildfire[i], cannonade: cannonade[i], volcalith: volcalith[i],
@@ -1051,8 +1053,8 @@ function createField() {
 	};
 	return new calc.Field({
 		concertHype: Number($("#concertHype").val()),
-		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,
-		isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
+		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, rainbowType: $("#rainbowType").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,
+		isTargetingAlly: $("#targetingAlly").prop("checked"), isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
 		isBeadsOfRuin: isBeadsOfRuin, isTabletsOfRuin: isTabletsOfRuin,
 		isSwordOfRuin: isSwordOfRuin, isVesselOfRuin: isVesselOfRuin,
 		attackerSide: createSide(0), defenderSide: createSide(1)

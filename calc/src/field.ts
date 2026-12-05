@@ -6,10 +6,12 @@ export class Field implements State.Field {
   gameType: GameType;
   weather?: Weather;
   terrain?: Terrain;
-    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
+    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic' | 'Rainbow';
     highStrikerRoll?: number;
+  rainbowType?: import('./data/interface').TypeName;
   isMagicRoom: boolean;
   isWonderRoom: boolean;
+  isTargetingAlly?: boolean;
   isGravity: boolean;
   isAuraBreak?: boolean;
   isFairyAura?: boolean;
@@ -27,9 +29,11 @@ export class Field implements State.Field {
     this.terrain = field.terrain;
     this.overlay = field.overlay;
     this.highStrikerRoll = field.highStrikerRoll;
+    this.rainbowType = field.rainbowType;
     this.weather = field.weather;
     this.isMagicRoom = !!field.isMagicRoom;
     this.isWonderRoom = !!field.isWonderRoom;
+    this.isTargetingAlly = !!field.isTargetingAlly;
     this.isGravity = !!field.isGravity;
     this.isAuraBreak = field.isAuraBreak || false;
     this.isFairyAura = field.isFairyAura || false;
@@ -64,9 +68,11 @@ export class Field implements State.Field {
       terrain: this.terrain,
       overlay: this.overlay,
       highStrikerRoll: this.highStrikerRoll,
+      rainbowType: this.rainbowType,
       isMagicRoom: this.isMagicRoom,
       isWonderRoom: this.isWonderRoom,
       isGravity: this.isGravity,
+      isTargetingAlly: this.isTargetingAlly,
       attackerSide: this.attackerSide,
       defenderSide: this.defenderSide,
       isAuraBreak: this.isAuraBreak,
@@ -98,6 +104,8 @@ export class Side implements State.Side {
   isHelpingHand: boolean;
   isFlowerGift: boolean;
   isFriendGuard: boolean;
+    isMirrorArmor?: boolean;
+    isSteelySpirit?: boolean;
     isPastelVeil?: boolean;
     isDiving?: boolean;
     isVictoryStar?: boolean;
@@ -135,6 +143,8 @@ export class Side implements State.Side {
     this.isHelpingHand = !!side.isHelpingHand;
     this.isFlowerGift = !!side.isFlowerGift;
     this.isFriendGuard = !!side.isFriendGuard;
+    this.isMirrorArmor = !!side.isMirrorArmor;
+    this.isSteelySpirit = !!side.isSteelySpirit;
     this.isPastelVeil = !!side.isPastelVeil;
     this.isDiving = !!side.isDiving;
     this.isVictoryStar = !!side.isVictoryStar;
