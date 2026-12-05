@@ -9,6 +9,7 @@ export class Field implements State.Field {
   rainbowType?: import('./data/interface').TypeName;
   isMagicRoom: boolean;
   isWonderRoom: boolean;
+  isTargetingAlly?: boolean;
   isGravity: boolean;
   isAuraBreak?: boolean;
   isFairyAura?: boolean;
@@ -28,6 +29,7 @@ export class Field implements State.Field {
     this.weather = field.weather;
     this.isMagicRoom = !!field.isMagicRoom;
     this.isWonderRoom = !!field.isWonderRoom;
+    this.isTargetingAlly = !!field.isTargetingAlly;
     this.isGravity = !!field.isGravity;
     this.isAuraBreak = field.isAuraBreak || false;
     this.isFairyAura = field.isFairyAura || false;
@@ -64,6 +66,7 @@ export class Field implements State.Field {
       isMagicRoom: this.isMagicRoom,
       isWonderRoom: this.isWonderRoom,
       isGravity: this.isGravity,
+      isTargetingAlly: this.isTargetingAlly,
       attackerSide: this.attackerSide,
       defenderSide: this.defenderSide,
       isAuraBreak: this.isAuraBreak,

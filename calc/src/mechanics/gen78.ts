@@ -93,6 +93,16 @@ export function calculateSMSSSV(
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = [crystalType];
     if (move.named("Nature Power")) move = new Move(gen, "Power Gem", {isCrit: move.isCrit});
   }
+  if (field.hasTerrain("Holy")) {
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Normal"];
+      if (pokemon.hasAbility("RKS System")) pokemon.types = ["Dark"];
+    }
+    if (move.named("Nature Power")) move = new Move(gen, "Judgment", {isCrit: move.isCrit});
+    if (field.isTargetingAlly && move.category !== "Status") return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
+    });
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -414,6 +424,8 @@ export function calculateSMSSSV(
       (field.hasTerrain("Rainbow") || field.overlay === "Rainbow")) type = "Dragon";
   if (move.named("Terrain Pulse") && isGrounded(attacker, field) && !field.overlay &&
       field.hasTerrain("Crystal Fire", "Crystal Water", "Crystal Grass", "Crystal Psychic")) type = field.terrain!.slice(8) as TypeName;
+  if (field.hasTerrain("Holy") && move.named("Multi-Attack") && attacker.hasAbility("RKS System")) type = "Dark";
+  if (field.hasTerrain("Holy") && !field.overlay && move.named("Terrain Pulse") && isGrounded(attacker, field)) type = "Normal";
   move.type = type;
   if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
 
@@ -907,19 +919,10 @@ export function calculateSMSSSV(
     typeEffectiveness *= 2;
     desc.terrain = field.terrain;
   } else if (field.hasTerrain("Holy") && move.hasType("Normal")) {
-    if (typeEffectiveness === 0) {
-      typeEffectiveness =
-        gen.types.get(toID(move.type))!.effectiveness[defender.types[0]]! +
-        (defender.types[1]
-          ? gen.types.get(toID(move.type))!.effectiveness[defender.types[1]]!
-          : 1);
-    }
-    if (defender.hasType("Ghost")) {
-      typeEffectiveness *= 2;
-    }
-    if (defender.hasType("Dark")) {
-      typeEffectiveness *= 2;
-    }
+    const chart = gen.types.get(toID("Normal"))!.effectiveness;
+    typeEffectiveness = defender.types.reduce((value, t) => value * (t === "Ghost" || t === "Dark" ? 2 : chart[t]!), 1);
+  } else if (field.hasTerrain("Holy") && move.named("Spirit Break") && defender.hasType("Ghost")) {
+    typeEffectiveness *= 2;
   } else if (
     field.hasTerrain("Fairy Tale") &&
     move.hasType("Steel") &&
@@ -1153,7 +1156,7 @@ export function calculateSMSSSV(
     if (field.hasTerrain("Grassy", "Forest", "Holy", "New World")) {
       lostHP = field.defenderSide.isProtected
         ? 0
-        : Math.floor(defender.curHP() * 0.75);
+        : Math.floor(defender.curHP() * (field.hasTerrain("Holy") ? 0.66 : 0.75));
     } else {
       lostHP = field.defenderSide.isProtected
         ? 0
@@ -3327,8 +3330,7 @@ function calculateBasePowerSMSS(
           "Precipice Blades", "Prismatic Laser", "Psycho Boost",
           "Psystrike", "Relic Song", "Roar of Time",
           "Searing Sunraze Smash", "Secret Sword", "Spacial Rend",
-          "Sunsteel Strike",
-          "Splintered Stormshards", "Light That Burns the Sky")
+          "Sunsteel Strike")
       ) {
         basePower *= 1.3;
       }
@@ -4623,7 +4625,7 @@ function calculateBPModsSMSS(
     desc.isBattery = true;
   }
   if (field.attackerSide.isPowerSpot) {
-    bpMods.push(5325);
+    bpMods.push(field.hasTerrain("Holy") ? 6144 : 5325);
     desc.isPowerSpot = true;
   }
   if (

@@ -42,6 +42,7 @@ export namespace State {
     rainbowType?: I.TypeName;
     isMagicRoom?: boolean;
     isWonderRoom?: boolean;
+    isTargetingAlly?: boolean;
     isGravity?: boolean;
     isAuraBreak?: boolean;
     isFairyAura?: boolean;
