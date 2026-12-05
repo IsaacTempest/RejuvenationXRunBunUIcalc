@@ -1028,6 +1028,7 @@ function createField() {
 
 	var createSide = function (i) {
 		return new calc.Side({
+            isConcertWakeUp: $(i === 0 ? "#concertWakeL" : "#concertWakeR").prop("checked"),
 			isDiving: $(i === 0 ? "#divingL" : "#divingR").prop("checked"),
 			nightmareTurns: Number($(i === 0 ? "#nightmareTurnsL" : "#nightmareTurnsR").val()) || 1,
             isAmuletCoin: $(i === 0 ? "#amuletCoinL" : "#amuletCoinR").prop("checked"),
@@ -1056,6 +1057,7 @@ function createField() {
 	};
 	return new calc.Field({
 		concertHype: Number($("#concertHype").val()),
+		feverPitchVolume: Number($("#feverPitchVolume").val()),
 		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, rainbowType: $("#rainbowType").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,
 		isTargetingAlly: $("#targetingAlly").prop("checked"), isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
 		isCaveCollapse: $("#caveCollapse").prop("checked"),

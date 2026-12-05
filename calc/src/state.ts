@@ -38,6 +38,7 @@ export namespace State {
 
   export interface Field {
     concertHype?: number;
+    feverPitchVolume?: number;
     gameType: I.GameType;
     weather?: I.Weather;
     terrain?: I.Terrain;
@@ -61,6 +62,7 @@ export namespace State {
   }
 
   export interface Side {
+    isConcertWakeUp?: boolean;
     beatUpParty?: number[];
     spikes?: number;
     steelsurge?: boolean;
