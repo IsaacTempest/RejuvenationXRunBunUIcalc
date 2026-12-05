@@ -80,6 +80,10 @@ export function calculateSMSSSV(
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ground"];
     if (attacker.hasItem("Telluric Seed")) move.isCrit = true;
   }
+  if (field.hasTerrain("Mountain")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Rock Slide", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
+  }
   if (field.hasTerrain("Cave")) {
     if (move.named("Nature Power")) move = new Move(gen, "Rock Tomb", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
@@ -3589,6 +3593,7 @@ function calculateBasePowerSMSS(
       if (
         move.named(
           "Avalanche",
+          "Mountain Gale",
           "Circle Throw",
           "Eruption",
           "Fairy Wind",
@@ -3604,7 +3609,8 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (
+      }
+      if (
         move.named(
           "Fairy Wind",
           "Gust",
@@ -3633,7 +3639,8 @@ function calculateBasePowerSMSS(
         field.hasWeather("Strong Winds")
       ) {
         basePower *= 1.5;
-      } else if (move.hasType("Rock", "Flying")) {
+      }
+      if (move.hasType("Rock", "Flying")) {
         basePower *= 1.5;
       }
       desc.moveBP = basePower;
