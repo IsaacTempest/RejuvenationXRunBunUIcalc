@@ -80,6 +80,10 @@ export function calculateSMSSSV(
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ground"];
     if (attacker.hasItem("Telluric Seed")) move.isCrit = true;
   }
+  if (field.hasTerrain("Snowy Mt")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Avalanche", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ice"];
+  }
   if (field.hasTerrain("Mountain")) {
     if (move.named("Nature Power")) move = new Move(gen, "Rock Slide", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
@@ -437,7 +441,7 @@ export function calculateSMSSSV(
     (attacker.hasAbility("Triage") && move.drain) ||
     (attacker.hasAbility("Gale Wings") &&
       move.hasType("Flying") &&
-      (attacker.curHP() === attacker.maxHP() || field.hasTerrain("Sky")))
+      (attacker.curHP() === attacker.maxHP() || field.hasTerrain("Sky") || field.hasTerrain("Mountain", "Snowy Mt") && field.hasWeather("Strong Winds")))
   ) {
     move.priority = 1;
     desc.attackerAbility = attacker.ability;
@@ -1085,7 +1089,7 @@ export function calculateSMSSSV(
       value * (type === "Ground" ? 1 : chart[type]!), 1);
   }
 
-  if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
+  if (field.hasTerrain("Icy", "Snowy Mt") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
   if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return result;
   if (field.hasTerrain("Sky")) {
@@ -3963,6 +3967,8 @@ function calculateBasePowerSMSS(
       } else if (
         move.named(
           "Avalanche",
+          "Bitter Malice",
+          "Mountain Gale",
           "Nature Power",
           "Circle Throw",
           "Fairy Wind",
@@ -3978,7 +3984,8 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (
+      }
+      if (
         move.named(
           "Fairy Wind",
           "Gust",
