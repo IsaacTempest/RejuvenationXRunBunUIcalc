@@ -94,6 +94,8 @@ export class Side implements State.Side {
     isPastelVeil?: boolean;
     isAquaRing?: boolean;
     isTarShot?: boolean;
+    toxicSpikes?: number;
+    isSemiInvulnerable?: boolean;
   isAuroraVeil: boolean;
   isBattery: boolean;
   isPowerSpot: boolean;
@@ -119,6 +121,8 @@ export class Side implements State.Side {
     this.isPastelVeil = !!side.isPastelVeil;
     this.isAquaRing = !!side.isAquaRing;
     this.isTarShot = !!side.isTarShot;
+    this.toxicSpikes = side.toxicSpikes || 0;
+    this.isSemiInvulnerable = !!side.isSemiInvulnerable;
     this.isAuroraVeil = !!side.isAuroraVeil;
     this.isBattery = !!side.isBattery;
     this.isPowerSpot = !!side.isPowerSpot;

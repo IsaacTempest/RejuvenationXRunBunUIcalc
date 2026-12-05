@@ -75,6 +75,14 @@ export function calculateSMSSSV(
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
   }
+  if (field.hasTerrain("Wasteland")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Gunk Shot", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Poison"];
+    if (attacker.hasItem("Telluric Seed") || defender.hasItem("Telluric Seed")) {
+      field.attackerSide.isSR = true;
+      field.defenderSide.isSR = true;
+    }
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -189,9 +197,8 @@ export function calculateSMSSSV(
           field.hasTerrain(
             "Corrosive",
             "Corrosive Mist",
-            "Murkwater",
-            "Wasteland"
-          )))) &&
+            "Murkwater"
+          ) || (field.hasTerrain("Wasteland") && isGrounded(attacker, field))))) &&
     move.timesUsed === 1;
   var type = move.type;
   if (move.named("Weather Ball")) {
@@ -4198,15 +4205,13 @@ function calculateBasePowerSMSS(
           "Gunk Shot",
           "Nature Power",
           "Octazooka",
-          "Sludge",
+          "Sludge", "Sludge Bomb",
           "Sludge Wave"
         )
       ) {
         basePower *= 1.2;
       } else if (move.named("Bulldoze", "Earthquake", "Magnitude")) {
         basePower *= 0.25;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
@@ -4706,7 +4711,7 @@ function calculateBPModsSMSS(
   if (
     (move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
     (move.named("Brine") && defender.curHP() <= defender.maxHP() / 2) ||
-    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist"))) ||
+    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive Mist", "Wasteland"))) ||
     (move.named("Venoshock") &&
       (defender.hasStatus("psn", "tox") ||
         field.hasTerrain(
@@ -4757,7 +4762,7 @@ function calculateBPModsSMSS(
       move.category === "Special") ||
     (attacker.hasAbility("Toxic Boost") &&
       (attacker.hasStatus("psn", "tox") ||
-        field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater", "Wasteland")) &&
+        (field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater") || field.hasTerrain("Wasteland") && isGrounded(attacker, field))) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Mega Launcher") && move.flags.pulse) ||
     (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||

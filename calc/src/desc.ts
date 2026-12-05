@@ -134,19 +134,21 @@ export function getRecovery(
   if (move.drain) {
     const percentHealed = move.drain[0] / move.drain[1];
     const root = attacker.hasItem('Big Root') ? (field.hasTerrain('Grassy') ? 1.6 : 1.3) : 1;
-    const max = Math.round(defender.maxHP() * percentHealed) * root;
+    const max = Math.round(defender.curHP() * percentHealed) * root;
+    const ooze = defender.hasAbility('Liquid Ooze') ? (attacker.hasAbility('Magic Guard') ? 0 : field.hasTerrain('Wasteland') ? -2 : -1) : 1;
     for (let i = 0; i < minD.length; i++) {
-      recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed) * root, max);
-      recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed) * root, max);
+      recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed) * root, max) * ooze;
+      recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed) * root, max) * ooze;
     }
   }
 
-  if (recovery[1] === 0) return {recovery, text};
+  recovery.sort((a, b) => a - b);
+  if (recovery[0] === 0 && recovery[1] === 0) return {recovery, text};
 
   const minHealthRecovered = toDisplay(notation, recovery[0], attacker.maxHP());
   const maxHealthRecovered = toDisplay(notation, recovery[1], attacker.maxHP());
 
-  text = `${minHealthRecovered} - ${maxHealthRecovered}${notation} recovered`;
+  text = `${minHealthRecovered} - ${maxHealthRecovered}${notation} ${recovery[1] < 0 ? "Liquid Ooze damage (negative recovery)" : "recovered"}`;
   return {recovery, text};
 }
 
@@ -281,6 +283,7 @@ export function getKOChance(
 
   const hazards = getHazards(gen, defender, field.defenderSide, field);
   const eot = getEndOfTurn(gen, attacker, defender, move, field);
+  const consumed = getWastelandHazards(gen, defender, field);
   const toxicCounter =
      defender.hasStatus('tox') && !defender.hasAbility('Magic Guard') ? defender.toxicCounter : 0;
   // var berryHP = todo!s
@@ -296,8 +299,8 @@ export function getKOChance(
     ? ' after ' + serializeText(hazards.texts)
     : '';
   const afterText =
-    hazards.texts.length > 0 || eot.texts.length > 0
-      ? ' after ' + serializeText(hazards.texts.concat(eot.texts))
+    hazards.texts.length > 0 || eot.texts.length > 0 || consumed.texts.length > 0
+      ? ' after ' + serializeText(hazards.texts.concat(eot.texts, consumed.texts))
       : '';
 
   if ((move.timesUsed === 1 && move.timesUsedWithMetronome === 1) || move.isZ) {
@@ -315,6 +318,12 @@ export function getKOChance(
       };
     }
 
+    if (consumed.damage) {
+      const endChance = computeKOChance(damage, defender.curHP() - consumed.damage + eot.damage, 0, 1, 1, defender.maxHP(), toxicCounter);
+      if (endChance > 0) return {chance: endChance, n: 1,
+        text: `${endChance === 1 ? 'guaranteed' : Math.round(endChance * 1000) / 10 + '% chance to'} KO after the first turn${afterText}`};
+    }
+
     // Parental Bond's combined first + second hit only is accurate for chance to OHKO, for
     // multihit KOs its only approximated. We should be doing squashMultihit here instead of
     // pretending we ar emore accurate than we are, but just throwing on an qualifer should be
@@ -326,7 +335,7 @@ export function getKOChance(
 
     for (let i = 2; i <= 4; i++) {
       const chance = computeKOChance(
-        damage, defender.curHP() - hazards.damage, eot.damage, i, 1, defender.maxHP(), toxicCounter
+        damage, defender.curHP() - hazards.damage - consumed.damage, eot.damage, i, 1, defender.maxHP(), toxicCounter
       );
       if (chance === 1) {
         return {chance, n: i, text: `${qualifier || 'guaranteed '}${i}HKO${afterText}`};
@@ -342,12 +351,12 @@ export function getKOChance(
     for (let i = 5; i <= 9; i++) {
       if (
         predictTotal(damage[0], eot.damage, i, 1, toxicCounter, defender.maxHP()) >=
-        defender.curHP() - hazards.damage
+        defender.curHP() - hazards.damage - consumed.damage
       ) {
         return {chance: 1, n: i, text: `${qualifier || 'guaranteed '}${i}HKO${afterText}`};
       } else if (
         predictTotal(damage[damage.length - 1], eot.damage, i, 1, toxicCounter, defender.maxHP()) >=
-        defender.curHP() - hazards.damage
+        defender.curHP() - hazards.damage - consumed.damage
       ) {
         return {n: i, text: qualifier + `possible ${i}HKO${afterText}`};
       }
@@ -447,7 +456,7 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
   let damage = 0;
   const texts: string[] = [];
 
-  if (defender.hasItem('Heavy-Duty Boots')) {
+  if (field.hasTerrain('Wasteland') || defender.hasItem('Heavy-Duty Boots')) {
     return {damage, texts};
   }
   if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
@@ -558,6 +567,27 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
   return {damage, texts};
 }
 
+// Wasteland consumes these hazards once, after the first turn, not on entry.
+export function getWastelandHazards(gen: Generation, defender: Pokemon, field: Field) {
+  let damage = 0;
+  const texts: string[] = [];
+  const side = field.defenderSide;
+  if (!field.hasTerrain('Wasteland') || defender.hasAbility('Magic Guard') || side.isSemiInvulnerable) return {damage, texts};
+  if (isGrounded(defender, field)) {
+    if (side.spikes) { damage += Math.floor(defender.maxHP() / 3) * side.spikes; texts.push('consumed Spikes'); }
+    if (side.toxicSpikes && !defender.hasType('Poison', 'Steel')) {
+      damage += Math.floor(defender.maxHP() / 8) * side.toxicSpikes;
+      texts.push('consumed Toxic Spikes');
+    }
+  }
+  if (side.isSR) {
+    const rock = gen.types.get(toID('Rock'))!.effectiveness;
+    damage += Math.floor(defender.maxHP() * defender.types.reduce((v, t) => v * rock[t]!, 1) / 4);
+    texts.push('consumed Stealth Rock');
+  }
+  return {damage, texts};
+}
+
 export function getEndOfTurn(
   gen: Generation,
   attacker: Pokemon,
@@ -588,19 +618,6 @@ export function getEndOfTurn(
   else if (field.hasTerrain('Desert') && defender.hasItem('Telluric Seed')) {
       damage -= Math.floor(defender.maxHP() / 8);
       texts.push(damage + ' ' + defender.item + ' damage in Wasteland');
-  }
-  else if (field.hasTerrain('Wasteland')) {
-      if (field.defenderSide.spikes > 0 && isGrounded(defender, field)) {
-          damage -= Math.floor(defender.maxHP() / 3);
-          texts.push(damage + ' Spikes damage in Wasteland');
-      }
-      if (field.defenderSide.isSR) {
-          var rockType = gen.types.get(toID('rock'))!;
-          var effectiveness = rockType.effectiveness[defender.types[0]]! *
-              (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1)!;
-          damage -= Math.floor((effectiveness * defender.maxHP()) / 4);
-          texts.push(damage + ' Stealth Rock damage in Wasteland');
-      }
   }
   else if ((field.hasTerrain('Misty', 'Swamp') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Underwater') && defender.hasAbility('Dry Skin', 'Water Abosrb') && isGrounded(defender, field)) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
       (field.hasTerrain('Forest') && defender.hasAbility('Sap Sipper')) || (field.hasTerrain('Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2') && defender.hasAbility('Volt Absorb'))) {
@@ -745,8 +762,13 @@ export function getEndOfTurn(
   }
 
   if (field.attackerSide.isSeeded && !attacker.hasAbility('Magic Guard')) {
-    if (defender.hasAbility('Liquid Ooze')) {
-      if (field.hasTerrain('Wasteland', 'Murkwater')) {
+    if (attacker.hasAbility('Liquid Ooze')) {
+      if (defender.hasAbility('Magic Guard')) { /* immune to indirect damage */ }
+      else if (field.hasTerrain('Wasteland')) {
+          damage -= Math.floor(attacker.maxHP() / 4) * 2;
+          texts.push('Liquid Ooze damage');
+      }
+      else if (field.hasTerrain('Murkwater')) {
           damage -= (Math.floor(attacker.maxHP() / 4));
           texts.push(damage + ' Liquid Ooze damage in' + field.terrain);
       }
@@ -756,8 +778,8 @@ export function getEndOfTurn(
       }
       }
       else if (field.hasTerrain('Wasteland')) {
-          damage += Math.floor(defender.maxHP() / 4);
-          texts.push(damage + ' boosted Leech Seed recovery in Waterland');
+          damage += Math.floor(attacker.maxHP() / 4);
+          texts.push('boosted Leech Seed recovery in Wasteland');
       }
       else {
           damage += Math.floor(Math.floor(attacker.maxHP() / (gen.num >= 2 ? 8 : 16)) * (field.hasTerrain('Grassy') ? 1.3 : 1));
@@ -776,9 +798,13 @@ export function getEndOfTurn(
     }
   }
 
+  if (field.hasTerrain('Wasteland') && isGrounded(defender, field) && defender.hasAbility('Poison Heal') && !defender.hasStatus('psn', 'tox')) {
+    damage += Math.floor(defender.maxHP() / 8);
+    texts.push('Poison Heal recovery');
+  }
   if (defender.hasStatus('psn')) {
     if (defender.hasAbility('Poison Heal')) {
-      if (field.hasTerrain('Corrosive') || (field.hasTerrain('Wasteland', 'Murkwater') && isGrounded(defender, field))) {
+      if (field.hasTerrain('Corrosive') || (field.hasTerrain('Murkwater') && isGrounded(defender, field))) {
           damage += Math.floor(defender.maxHP() / 4);
       }
       else {

@@ -73,6 +73,8 @@ export namespace State {
     isPastelVeil?: boolean;
     isAquaRing?: boolean;
     isTarShot?: boolean;
+    toxicSpikes?: number;
+    isSemiInvulnerable?: boolean;
     isAuroraVeil?: boolean;
     isBattery?: boolean;
     isPowerSpot?: boolean;
