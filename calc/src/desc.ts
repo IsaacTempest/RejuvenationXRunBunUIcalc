@@ -285,6 +285,9 @@ export function getKOChance(
   const hazards = getHazards(gen, defender, field.defenderSide, field);
   const eot = getEndOfTurn(gen, attacker, defender, move, field);
   const consumed = getWastelandHazards(gen, defender, field);
+  const collapse = getCaveCollapse(defender, field);
+  consumed.damage += collapse.damage;
+  consumed.texts.push(...collapse.texts);
   const toxicCounter =
      defender.hasStatus('tox') && !defender.hasAbility('Magic Guard') ? defender.toxicCounter : 0;
   // var berryHP = todo!s
@@ -566,6 +569,20 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
   }
 
   return {damage, texts};
+}
+
+// Explicit second-quake event. It is never inferred from a single attack.
+export function getCaveCollapse(defender: Pokemon, field: Field) {
+  let damage = 0;
+  const side = field.defenderSide;
+  if (!field.hasTerrain('Cave') || !field.isCaveCollapse || side.isProtected ||
+      defender.hasAbility('Bulletproof', 'Earth Eater', 'Rock Head')) return {damage, texts: [] as string[]};
+  if (defender.hasAbility('Prism Armor', 'Solid Rock')) damage = Math.floor(defender.maxHP() / 3);
+  else if (defender.hasAbility('Battle Armor', 'Shell Armor')) damage = Math.floor(defender.maxHP() / 2);
+  else if (side.isEndure || defender.hasAbility('Stalwart') ||
+      defender.hasAbility('Sturdy') && defender.curHP() === defender.maxHP()) damage = defender.curHP() - 1;
+  else damage = defender.curHP();
+  return {damage, texts: ['cave collapse']};
 }
 
 // Wasteland consumes these hazards once, after the first turn, not on entry.

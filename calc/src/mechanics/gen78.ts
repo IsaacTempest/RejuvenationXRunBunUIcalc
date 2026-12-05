@@ -80,6 +80,10 @@ export function calculateSMSSSV(
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ground"];
     if (attacker.hasItem("Telluric Seed")) move.isCrit = true;
   }
+  if (field.hasTerrain("Cave")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Rock Tomb", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
+  }
   if (field.hasTerrain("Wasteland")) {
     if (move.named("Nature Power")) move = new Move(gen, "Gunk Shot", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Poison"];
@@ -4817,7 +4821,7 @@ function calculateBPModsSMSS(
     (attacker.hasAbility("Tough Claws") && move.flags.contact) ||
     (attacker.hasAbility("Punk Rock") && move.flags.sound)
   ) {
-    bpMods.push(5325);
+    bpMods.push(attacker.hasAbility("Punk Rock") && field.hasTerrain("Cave") ? 6144 : 5325);
     desc.attackerAbility = attacker.ability;
   }
   if (field.attackerSide.isBattery && move.category === "Special") {

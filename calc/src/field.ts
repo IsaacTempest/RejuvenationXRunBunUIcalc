@@ -9,6 +9,7 @@ export class Field implements State.Field {
   isMagicRoom: boolean;
   isWonderRoom: boolean;
   isGravity: boolean;
+  isCaveCollapse: boolean;
   isAuraBreak?: boolean;
   isFairyAura?: boolean;
   isDarkAura?: boolean;
@@ -27,6 +28,7 @@ export class Field implements State.Field {
     this.isMagicRoom = !!field.isMagicRoom;
     this.isWonderRoom = !!field.isWonderRoom;
     this.isGravity = !!field.isGravity;
+    this.isCaveCollapse = !!field.isCaveCollapse;
     this.isAuraBreak = field.isAuraBreak || false;
     this.isFairyAura = field.isFairyAura || false;
     this.isDarkAura = field.isDarkAura || false;
@@ -61,6 +63,7 @@ export class Field implements State.Field {
       isMagicRoom: this.isMagicRoom,
       isWonderRoom: this.isWonderRoom,
       isGravity: this.isGravity,
+      isCaveCollapse: this.isCaveCollapse,
       attackerSide: this.attackerSide,
       defenderSide: this.defenderSide,
       isAuraBreak: this.isAuraBreak,
@@ -96,6 +99,7 @@ export class Side implements State.Side {
     isTarShot?: boolean;
     toxicSpikes?: number;
     isSemiInvulnerable?: boolean;
+    isEndure?: boolean;
   isAuroraVeil: boolean;
   isBattery: boolean;
   isPowerSpot: boolean;
@@ -123,6 +127,7 @@ export class Side implements State.Side {
     this.isTarShot = !!side.isTarShot;
     this.toxicSpikes = side.toxicSpikes || 0;
     this.isSemiInvulnerable = !!side.isSemiInvulnerable;
+    this.isEndure = !!side.isEndure;
     this.isAuroraVeil = !!side.isAuroraVeil;
     this.isBattery = !!side.isBattery;
     this.isPowerSpot = !!side.isPowerSpot;
