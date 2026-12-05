@@ -48,6 +48,7 @@ export namespace State {
     isWonderRoom?: boolean;
     isTargetingAlly?: boolean;
     isGravity?: boolean;
+    isCaveCollapse?: boolean;
     isAuraBreak?: boolean;
     isFairyAura?: boolean;
     isDarkAura?: boolean;
@@ -93,6 +94,9 @@ export namespace State {
     isNightmare?: boolean;
     isEruptionProtected?: boolean;
     isTrapped?: boolean;
+    toxicSpikes?: number;
+    isSemiInvulnerable?: boolean;
+    isEndure?: boolean;
     isAuroraVeil?: boolean;
     isBattery?: boolean;
     isPowerSpot?: boolean;

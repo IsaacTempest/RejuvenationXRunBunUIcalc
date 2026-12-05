@@ -847,6 +847,13 @@
 <label><input id="flowerVeilR" type="checkbox" class="calc-trigger" />Right ally Flower Veil</label>
 <label><input id="ingrainL" type="checkbox" class="calc-trigger" />Left Ingrain</label>
 <label><input id="ingrainR" type="checkbox" class="calc-trigger" />Right Ingrain</label>
+<label>Left Toxic Spikes <select id="toxicSpikesL" class="calc-trigger"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+<label><input id="semiInvulnerableL" type="checkbox" class="calc-trigger" />Left semi-invulnerable</label>
+<label>Right Toxic Spikes <select id="toxicSpikesR" class="calc-trigger"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+<label><input id="semiInvulnerableR" type="checkbox" class="calc-trigger" />Right semi-invulnerable</label>
+<label><input id="caveCollapse" type="checkbox" class="calc-trigger" />Cave collapse (second quake)</label>
+<label><input id="endureL" type="checkbox" class="calc-trigger" />Left Endure</label>
+<label><input id="endureR" type="checkbox" class="calc-trigger" />Right Endure</label>
 <label for="fieldOverlay">Terrain overlay</label>
                     <select id="fieldOverlay" class="calc-trigger"><option value="">None</option><option value="Electric">Electric Terrain</option><option value="Grassy">Grassy Terrain</option><option value="Misty">Misty Terrain</option><option value="Psychic">Psychic Terrain</option><option value="Rainbow">Rainbow Field</option></select> <label>High Striker roll <select id="highStrikerRoll" class="calc-trigger"><option value="">All rolls</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select></label>
                     <span class="visually-hidden" id="selectTerrainInstruction">Select the current terrain.</span>
@@ -928,7 +935,7 @@
 						 
                 <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Misty" id="misty" /><label class="btn btn-xxxwide btn-right" for="misty">Misty Terrain</label>
 						 
-                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Mountain" id="mountain" /><label class="btn btn-xxxwide btn-left" for="mountain">Mountain</label>
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Mountain" id="mountain" /><label class="btn btn-xxxwide btn-left" for="mountain" title="Wind boosts stack during Strong Winds; enter seed Attack stages manually">Mountain</label>
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Murkwater" id="murkwater" /><label class="btn btn-xxxwide btn-mid" for="murkwater">Murkwater</label>
 						 
@@ -940,7 +947,7 @@
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Rocky" id="rocky" /><label class="btn btn-xxxwide btn-right" for="rocky">Rocky</label>
 						 
-                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Snowy Mt" id="snowymt" /><label class="btn btn-xxxwide btn-left" for="snowymt">Snowy Mountain</label>
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Snowy Mt" id="snowymt" /><label class="btn btn-xxxwide btn-left" for="snowymt" title="Wind bonuses stack; Ice Scales negates Ice-type weaknesses">Snowy Mountain</label>
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Starlight" id="starlight" /><label class="btn btn-xxxwide btn-mid" for="starlight">Starlight</label>
 						 
