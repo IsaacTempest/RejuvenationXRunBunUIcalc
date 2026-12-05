@@ -75,6 +75,11 @@ export function calculateSMSSSV(
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
   }
+  if (field.hasTerrain("Ashen Beach")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Meditate");
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ground"];
+    if (attacker.hasItem("Telluric Seed")) move.isCrit = true;
+  }
   if (field.hasTerrain("Wasteland")) {
     if (move.named("Nature Power")) move = new Move(gen, "Gunk Shot", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Poison"];

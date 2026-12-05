@@ -120,10 +120,11 @@ export function getRecovery(
   const ignoresShellBell =
     gen.num === 3 && move.named('Doom Desire', 'Future Sight');
   if (attacker.hasItem('Shell Bell') && !ignoresShellBell) {
-    const max = Math.round(defender.maxHP() / 8);
+    const divisor = field.hasTerrain('Ashen Beach') ? 4 : 8;
+    const max = Math.round(defender.curHP() / divisor);
     for (let i = 0; i < minD.length; i++) {
-      recovery[0] += Math.min(Math.round(minD[i] * move.hits / 8), max);
-      recovery[1] += Math.min(Math.round(maxD[i] * move.hits / 8), max);
+      recovery[0] += Math.min(Math.round(minD[i] * move.hits / divisor), max);
+      recovery[1] += Math.min(Math.round(maxD[i] * move.hits / divisor), max);
     }
   }
 
