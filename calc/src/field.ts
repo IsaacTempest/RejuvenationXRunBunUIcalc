@@ -97,6 +97,8 @@ export class Side implements State.Side {
   isHelpingHand: boolean;
   isFlowerGift: boolean;
   isFriendGuard: boolean;
+    isVictoryStar?: boolean;
+    isMirrorArmor?: boolean;
     isSteelySpirit?: boolean;
     isPastelVeil?: boolean;
     isAquaRing?: boolean;
@@ -123,6 +125,8 @@ export class Side implements State.Side {
     this.isHelpingHand = !!side.isHelpingHand;
     this.isFlowerGift = !!side.isFlowerGift;
     this.isFriendGuard = !!side.isFriendGuard;
+    this.isVictoryStar = !!side.isVictoryStar;
+    this.isMirrorArmor = !!side.isMirrorArmor;
     this.isSteelySpirit = !!side.isSteelySpirit;
     this.isPastelVeil = !!side.isPastelVeil;
     this.isAquaRing = !!side.isAquaRing;
