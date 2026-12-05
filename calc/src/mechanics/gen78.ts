@@ -277,6 +277,31 @@ export function calculateSMSSSV(
       attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
     });
   }
+  if (field.hasTerrain("Ashen Beach")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Meditate");
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ground"];
+    if (attacker.hasItem("Telluric Seed")) move.isCrit = true;
+  }
+  if (field.hasTerrain("Snowy Mt")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Avalanche", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Ice"];
+  }
+  if (field.hasTerrain("Mountain")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Rock Slide", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
+  }
+  if (field.hasTerrain("Cave")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Rock Tomb", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Rock"];
+  }
+  if (field.hasTerrain("Wasteland")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Gunk Shot", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Poison"];
+    if (attacker.hasItem("Telluric Seed") || defender.hasItem("Telluric Seed")) {
+      field.attackerSide.isSR = true;
+      field.defenderSide.isSR = true;
+    }
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -391,9 +416,8 @@ export function calculateSMSSSV(
           (field.hasTerrain("Corrosive") && isGrounded(attacker, field)) ||
           field.hasTerrain(
             "Corrosive Mist",
-            "Murkwater",
-            "Wasteland"
-          )))) &&
+            "Murkwater"
+          ) || (field.hasTerrain("Wasteland") && isGrounded(attacker, field))))) &&
     move.timesUsed === 1;
   var type = move.type;
   if (move.named("Weather Ball")) {
@@ -629,7 +653,7 @@ export function calculateSMSSSV(
     (attacker.hasAbility("Triage") && move.drain) ||
     (attacker.hasAbility("Gale Wings") &&
       move.hasType("Flying") &&
-      (attacker.curHP() === attacker.maxHP() || field.hasTerrain("Sky")))
+      (attacker.curHP() === attacker.maxHP() || field.hasTerrain("Sky") || field.hasTerrain("Mountain", "Snowy Mt") && field.hasWeather("Strong Winds")))
   ) {
     move.priority = 1;
     desc.attackerAbility = attacker.ability;
@@ -1219,7 +1243,7 @@ export function calculateSMSSSV(
     if (move.hasType("Fairy")) typeEffectiveness = 1;
     if (move.hasType("Ghost") && defender.hasType("Rock")) typeEffectiveness *= 0.5;
   }
-  if (field.hasTerrain("Icy") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
+  if (field.hasTerrain("Icy", "Snowy Mt") && defender.hasType("Ice") && defender.hasAbility("Ice Scales") &&
       gen.types.get(toID(move.type))!.effectiveness.Ice! > 1) typeEffectiveness /= 2;
   if (field.hasTerrain("Frozen Dimensional") && defender.hasAbility("Ice Face") && defender.named("Eiscue")) return concertRoll(result);
   if (field.hasTerrain("Sky")) {
@@ -2961,6 +2985,7 @@ function calculateBasePowerSMSS(
       if (
         move.named(
           "Avalanche",
+          "Mountain Gale",
           "Circle Throw",
           "Eruption",
           "Fairy Wind",
@@ -2976,7 +3001,8 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (
+      }
+      if (
         move.named(
           "Fairy Wind",
           "Gust",
@@ -3005,7 +3031,8 @@ function calculateBasePowerSMSS(
         field.hasWeather("Strong Winds")
       ) {
         basePower *= 1.5;
-      } else if (move.hasType("Rock", "Flying")) {
+      }
+      if (move.hasType("Rock", "Flying")) {
         basePower *= 1.5;
       }
       desc.moveBP = basePower;
@@ -3235,6 +3262,8 @@ function calculateBasePowerSMSS(
       } else if (
         move.named(
           "Avalanche",
+          "Bitter Malice",
+          "Mountain Gale",
           "Nature Power",
           "Circle Throw",
           "Fairy Wind",
@@ -3250,7 +3279,8 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (
+      }
+      if (
         move.named(
           "Fairy Wind",
           "Gust",
@@ -3471,15 +3501,13 @@ function calculateBasePowerSMSS(
           "Gunk Shot",
           "Nature Power",
           "Octazooka",
-          "Sludge",
+          "Sludge", "Sludge Bomb",
           "Sludge Wave"
         )
       ) {
         basePower *= 1.2;
       } else if (move.named("Bulldoze", "Earthquake", "Magnitude")) {
         basePower *= 0.25;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
@@ -3985,7 +4013,7 @@ function calculateBPModsSMSS(
   if (
     (move.named("Facade") && attacker.hasStatus("brn", "par", "psn", "tox")) ||
     (move.named("Brine") && (defender.curHP() <= defender.maxHP() / 2 || field.hasTerrain("Deux Finalis"))) ||
-    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater"))) ||
+    (move.named("Barb Barrage") && (defender.hasStatus("psn", "tox") || field.hasTerrain("Corrosive", "Corrosive Mist", "Murkwater", "Wasteland"))) ||
     (move.named("Venoshock") &&
       (defender.hasStatus("psn", "tox") ||
         field.hasTerrain(
@@ -4036,8 +4064,8 @@ function calculateBPModsSMSS(
       move.category === "Special") ||
     (attacker.hasAbility("Toxic Boost") &&
       (attacker.hasStatus("psn", "tox") ||
-        (field.hasTerrain("Corrosive") && isGrounded(attacker, field)) ||
-        field.hasTerrain("Corrosive Mist", "Murkwater", "Wasteland")) &&
+        (field.hasTerrain("Corrosive", "Wasteland") && isGrounded(attacker, field)) ||
+        field.hasTerrain("Corrosive Mist", "Murkwater")) &&
       move.category === "Physical") ||
     (attacker.hasAbility("Mega Launcher") && move.flags.pulse) ||
     (attacker.hasAbility("Strong Jaw") && move.flags.bite) ||
@@ -4088,7 +4116,7 @@ function calculateBPModsSMSS(
     (attacker.hasAbility("Tough Claws") && move.flags.contact) ||
     (attacker.hasAbility("Punk Rock", "Jungle Beat") && move.flags.sound)
   ) {
-    bpMods.push(field.hasTerrain("Big Top") && attacker.hasAbility("Punk Rock", "Jungle Beat") && move.flags.sound ? 6144 : 5325);
+    bpMods.push(field.hasTerrain("Big Top") && attacker.hasAbility("Punk Rock", "Jungle Beat") && move.flags.sound || attacker.hasAbility("Punk Rock") && field.hasTerrain("Cave") ? 6144 : 5325);
     desc.attackerAbility = attacker.ability;
   }
   if (field.attackerSide.isBattery && move.category === "Special") {

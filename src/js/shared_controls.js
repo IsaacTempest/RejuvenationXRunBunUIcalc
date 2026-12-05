@@ -1033,6 +1033,9 @@ function createField() {
             isAmuletCoin: $(i === 0 ? "#amuletCoinL" : "#amuletCoinR").prop("checked"),
             isVictoryStar: $(i === 0 ? "#victoryStarL" : "#victoryStarR").prop("checked"),
             fieldType: $(i === 0 ? "#fieldTypeL" : "#fieldTypeR").val() || undefined,
+			isEndure: $(i === 0 ? "#endureL" : "#endureR").prop("checked"),
+            toxicSpikes: Number($(i === 0 ? "#toxicSpikesL" : "#toxicSpikesR").val()) || 0,
+            isSemiInvulnerable: $(i === 0 ? "#semiInvulnerableL" : "#semiInvulnerableR").prop("checked"),
             isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
             isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
             beatUpParty: String($(i === 0 ? "#beatUpPartyL" : "#beatUpPartyR").val() || "").split(",").map(Number).filter(function(n) { return n > 0; }).slice(0, 6),
@@ -1053,6 +1056,7 @@ function createField() {
 		concertHype: Number($("#concertHype").val()),
 		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,
 		isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
+		isCaveCollapse: $("#caveCollapse").prop("checked"),
 		isBeadsOfRuin: isBeadsOfRuin, isTabletsOfRuin: isTabletsOfRuin,
 		isSwordOfRuin: isSwordOfRuin, isVesselOfRuin: isVesselOfRuin,
 		attackerSide: createSide(0), defenderSide: createSide(1)
