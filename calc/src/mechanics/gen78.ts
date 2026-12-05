@@ -75,6 +75,15 @@ export function calculateSMSSSV(
     if (move.named("Nature Power")) move = new Move(gen, "Whirlpool", {isCrit: move.isCrit});
     if (move.named("Wave Crash")) move.recoil = [1, 4];
   }
+  if (field.hasTerrain("Dark Crystal")) {
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Dark"];
+    if (move.named("Nature Power")) move = new Move(gen, "Dark Pulse", {isCrit: move.isCrit});
+    if (move.named("Solar Beam", "Solar Blade") && !field.hasWeather("Sun", "Harsh Sunshine")) {
+      return new Result(gen, attacker, defender, move, field, 0, {
+        attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
+      });
+    }
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -515,6 +524,13 @@ export function calculateSMSSSV(
       : 1);
   var addedType;
   switch (field.terrain) {
+    case "Dark Crystal":
+      if (move.named("Tera Starstorm")) {
+        const chart = gen.types.get(toID("Dark"))!.effectiveness;
+        typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
+      }
+      break;
+
     case "Ashen Beach":
       addedType = gen.types.get(toID("psychic"));
       if (move.named("Strength")) {
@@ -3082,51 +3098,13 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Dark Crystal":
-      if (move.named("Solar Blade", "Solar Beam")) {
-        basePower *= 0;
-      } else if (move.named("Prismatic Laser", "Black Hole Eclipse")) {
-        basePower *= 2;
-      } else if (
-        move.named(
-          "Aurora Beam",
-          "Dark Pulse",
-          "Nature Power",
-          "Dazzling Gleam",
-          "Diamond Storm",
-          "Doom Desire",
-          "Flash Cannon",
-          "Luster Purge",
-          "Mirror Shot",
-          "Moongeist Beam",
-          "Night Daze",
-          "Night Slash",
-          "Photon Geyser",
-          "Power Gem",
-          "Shadow Ball",
-          "Shadow Bone",
-          "Shadow Claw",
-          "Shadow Force",
-          "Shadow Punch",
-          "Shadow Sneak",
-          "Signal Beam",
-          "Techno Blast",
-          "Menacing Moonraze Maelstrom"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Bulldoze",
-          "Earthquake",
-          "Magnitude",
-          "Tectonic Rage"
-        )
-      ) {
-        basePower *= 1.3;
-      } else if (move.named("Light That Burns the Sky")) {
-        basePower *= 0.5;
-      }
+      if (move.named("Prismatic Laser")) basePower *= 2;
+      else if (move.named("Aurora Beam", "Black Hole Eclipse", "Dark Pulse", "Dazzling Gleam",
+        "Diamond Storm", "Doom Desire", "Flash Cannon", "Lumina Crash", "Luster Purge",
+        "Menacing Moonraze Maelstrom", "Mirror Beam", "Mirror Shot", "Moongeist Beam",
+        "Night Daze", "Night Slash", "Photon Geyser", "Power Gem", "Shadow Ball", "Shadow Bone",
+        "Shadow Claw", "Shadow Force", "Shadow Punch", "Shadow Sneak", "Signal Beam", "Techno Blast", "Tera Starstorm")) basePower *= 1.5;
+      else if (move.named("Light That Burns the Sky")) basePower *= 0.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -5287,6 +5265,11 @@ function calculateDfModsSMSS(
     hitsPhysical = false;
   }
   var dfMods = [];
+  if (field.hasTerrain("Dark Crystal") && defender.hasAbility("Prism Armor")) {
+    dfMods.push(5448); // v14: Defense and Special Defense x1.33, in addition to normal Prism Armor.
+    desc.defenderAbility = defender.ability;
+  }
+
   if (defender.hasAbility("Quark Drive") &&
       (field.hasTerrain("Electric") || field.overlay === "Electric" || defender.hasItem("Booster Energy")) &&
       getMostProficientStat(defender, gen) === (hitsPhysical ? "def" : "spd")) {
@@ -5549,7 +5532,6 @@ function calculateFinalModsSMSS(
   if (defender.hasAbility("Prism Armor")) {
     if (
       field.hasTerrain(
-        "Dark Crystal",
         "Rainbow",
         "Crystal Fire",
         "Crystal Water",
@@ -5570,7 +5552,12 @@ function calculateFinalModsSMSS(
     }
   }
   if (defender.hasAbility("Shadow Shield")) {
-    if (field.hasTerrain("Dark Crystal", "Starlight", "New World")) {
+    if (field.hasTerrain("Dark Crystal")) {
+      if (defender.curHP() === defender.maxHP() && !field.defenderSide.isSR &&
+          (!field.defenderSide.spikes || defender.hasType("Flying")) && !attacker.hasAbility("Parental Bond (Child)")) finalMods.push(2048);
+      if (typeEffectiveness > 1) finalMods.push(3072);
+      desc.defenderAbility = defender.ability;
+    } else if (field.hasTerrain("Starlight", "New World")) {
       if (
         defender.curHP() === defender.maxHP() &&
         !field.defenderSide.isSR &&
