@@ -88,6 +88,11 @@ export function calculateSMSSSV(
     for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Dragon"];
     if (move.named("Nature Power")) move = new Move(gen, "Aurora Beam", {isCrit: move.isCrit});
   }
+  if (field.hasTerrain("Crystal Fire", "Crystal Water", "Crystal Grass", "Crystal Psychic")) {
+    const crystalType = field.terrain!.slice(8) as TypeName;
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = [crystalType];
+    if (move.named("Nature Power")) move = new Move(gen, "Power Gem", {isCrit: move.isCrit});
+  }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
   if (field.hasTerrain("Electric")) {
@@ -407,6 +412,8 @@ export function calculateSMSSSV(
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
   if (move.named("Terrain Pulse") && isGrounded(attacker, field) &&
       (field.hasTerrain("Rainbow") || field.overlay === "Rainbow")) type = "Dragon";
+  if (move.named("Terrain Pulse") && isGrounded(attacker, field) && !field.overlay &&
+      field.hasTerrain("Crystal Fire", "Crystal Water", "Crystal Grass", "Crystal Psychic")) type = field.terrain!.slice(8) as TypeName;
   move.type = type;
   if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
 
@@ -708,93 +715,9 @@ export function calculateSMSSSV(
     case "Crystal Water":
     case "Crystal Grass":
     case "Crystal Psychic":
-      if (
-        field.hasTerrain("Crystal Fire") &&
-        (move.named(
-          "Judgment",
-          "Multi-Attack",
-          "Rock Climb",
-          "Strength",
-          "Prismatic Laser"
-        ) ||
-          move.hasType("Rock"))
-      ) {
-        addedType = gen.types.get(toID("fire"));
-        typeEffectiveness =
-          moveType *
-          addedType!.effectiveness[defender.types[0]]! *
-          (defender.types[1]
-            ? addedType!.effectiveness[defender.types[1]]!
-            : 1);
-        if (
-          defender.hasAbility("Flash Fire") ||
-          field.hasWeather("Heavy Rain")
-        ) {
-          typeEffectiveness *= 0;
-        }
-      } else if (
-        field.hasTerrain("Crystal Water") &&
-        (move.named(
-          "Judgment",
-          "Multi-Attack",
-          "Rock Climb",
-          "Strength",
-          "Prismatic Laser"
-        ) ||
-          move.hasType("Rock"))
-      ) {
-        addedType = gen.types.get(toID("water"));
-        typeEffectiveness =
-          moveType *
-          addedType!.effectiveness[defender.types[0]]! *
-          (defender.types[1]
-            ? addedType!.effectiveness[defender.types[1]]!
-            : 1);
-        if (
-          defender.hasAbility("Water Absorb", "Dry Skin", "Storm Drain") ||
-          field.hasWeather("Harsh Sunshine")
-        ) {
-          typeEffectiveness *= 0;
-        }
-      } else if (
-        field.hasTerrain("Crystal Grass") &&
-        (move.named(
-          "Judgment",
-          "Multi-Attack",
-          "Rock Climb",
-          "Strength",
-          "Prismatic Laser"
-        ) ||
-          move.hasType("Rock"))
-      ) {
-        addedType = gen.types.get(toID("grass"));
-        typeEffectiveness =
-          moveType *
-          addedType!.effectiveness[defender.types[0]]! *
-          (defender.types[1]
-            ? addedType!.effectiveness[defender.types[1]]!
-            : 1);
-        if (defender.hasAbility("Sap Sipper")) {
-          typeEffectiveness *= 0;
-        }
-      } else if (
-        field.hasTerrain("Crystal Psychic") &&
-        (move.named(
-          "Judgment",
-          "Multi-Attack",
-          "Rock Climb",
-          "Strength",
-          "Prismatic Laser"
-        ) ||
-          move.hasType("Rock"))
-      ) {
-        addedType = gen.types.get(toID("psychic"));
-        typeEffectiveness =
-          moveType *
-          addedType!.effectiveness[defender.types[0]]! *
-          (defender.types[1]
-            ? addedType!.effectiveness[defender.types[1]]
-            : 1)!;
+      if (move.hasType("Rock") || move.named("Judgment", "Multi-Attack", "Rock Climb", "Strength", "Prismatic Laser")) {
+        const chart = gen.types.get(toID(field.terrain!.slice(8)))!.effectiveness;
+        typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
       }
       break;
     case "Electric":
@@ -1127,25 +1050,12 @@ export function calculateSMSSSV(
       defender.hasAbility("Magma Armor") &&
       field.hasTerrain("Dragon's Den", "Infernal")) ||
     (move.hasType("Grass") && defender.hasAbility("Sap Sipper")) ||
-    (move.hasType("Rock") &&
-      field.hasTerrain("Crystal Grass") &&
-      defender.hasAbility("Sap Sipper")) ||
     (move.hasType("Fire") &&
       defender.hasAbility("Flash Fire", "Well-Baked Body")) ||
-    (move.hasType("Rock") &&
-      field.hasTerrain("Crystal Fire") &&
-      defender.hasAbility("Flash Fire")) ||
     (move.hasType("Water") &&
       defender.hasAbility("Dry Skin", "Storm Drain", "Water Absorb")) ||
-    (move.hasType("Rock") &&
-      field.hasTerrain("Crystal Water") &&
-      (defender.hasAbility("Water Absorb") ||
-        defender.hasAbility("Storm Drain"))) ||
     (move.hasType("Electric") &&
       defender.hasAbility("Lightning Rod", "Motor Drive", "Volt Absorb")) ||
-    (move.hasType("Rock") &&
-      field.hasTerrain("Crystal Psychic") &&
-      defender.hasType("Dark")) ||
     (move.hasType("Ground") &&
       !field.isGravity &&
       !move.named("Thousand Arrows") &&
@@ -3063,48 +2973,12 @@ function calculateBasePowerSMSS(
     case "Crystal Water":
     case "Crystal Grass":
     case "Crystal Psychic":
-      if (
-        move.named(
-          "Judgment",
-          "Multi-Attack",
-          "Rock Climb",
-          "Strength",
-          "Ancient Power",
-          "Diamond Storm",
-          "Nature Power",
-          "Power Gem",
-          "Rock Smash",
-          "Rock Tomb"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Dark Pulse",
-          "Night Daze",
-          "Light That Burns the Sky",
-          "Bulldoze",
-          "Earthquake",
-          "Magnitude",
-          "Tectonic Rage",
-          "Aurora Beam",
-          "Dazzling Gleam",
-          "Doom Desire",
-          "Luster Purge",
-          "Mirror Shot",
-          "Moongeist Beam",
-          "Photon Geyser",
-          "Signal Beam",
-          "Techno Blast",
-          "Menacing Moonraze Maelstrom"
-        )
-      ) {
-        basePower *= 1.3;
-      }
-      if (move.hasType("Rock") || move.hasType("Dragon")) {
-        basePower *= 1.5;
-      }
+      if (move.named("Judgment", "Multi-Attack", "Prismatic Laser", "Rock Climb", "Strength",
+          "Ancient Power", "Diamond Storm", "Luster Purge", "Power Gem", "Rock Smash", "Rock Tomb")) basePower *= 1.5;
+      else if (move.named("Aurora Beam", "Dazzling Gleam", "Doom Desire", "Flash Cannon",
+          "Menacing Moonraze Maelstrom", "Mirror Beam", "Mirror Shot", "Moongeist Beam",
+          "Photon Geyser", "Signal Beam", "Techno Blast")) basePower *= 1.3;
+      if (move.hasType("Rock", "Dragon")) basePower *= 1.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -5221,7 +5095,7 @@ function calculateDfModsSMSS(
     hitsPhysical = false;
   }
   var dfMods = [];
-  if (field.hasTerrain("Dark Crystal", "Rainbow") && defender.hasAbility("Prism Armor")) {
+  if (field.hasTerrain("Dark Crystal", "Rainbow", "Crystal Fire", "Crystal Water", "Crystal Grass", "Crystal Psychic") && defender.hasAbility("Prism Armor")) {
     dfMods.push(5448); // v14: Defense and Special Defense x1.33, in addition to normal Prism Armor.
     desc.defenderAbility = defender.ability;
   }
@@ -5485,26 +5359,9 @@ function calculateFinalModsSMSS(
     finalMods.push(6144);
     desc.defenderAbility = defender.ability;
   }
-  if (defender.hasAbility("Prism Armor")) {
-    if (
-      field.hasTerrain(
-        "Crystal Fire",
-        "Crystal Water",
-        "Crystal Grass",
-        "Crystal Psychic"
-      )
-    ) {
-      if (typeEffectiveness > 1) {
-        finalMods.push(1536);
-        desc.defenderAbility = defender.ability;
-      } else {
-        finalMods.push(3072);
-        desc.defenderAbility = defender.ability;
-      }
-    } else if (typeEffectiveness > 1) {
-      finalMods.push(3072);
-      desc.defenderAbility = defender.ability;
-    }
+  if (defender.hasAbility("Prism Armor") && typeEffectiveness > 1) {
+    finalMods.push(3072);
+    desc.defenderAbility = defender.ability;
   }
   if (defender.hasAbility("Shadow Shield")) {
     if (field.hasTerrain("Dark Crystal")) {

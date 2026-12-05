@@ -451,7 +451,7 @@ export function getHazards(gen: Generation, defender: Pokemon, defenderSide: Sid
     return {damage, texts};
   }
   if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
-    var rockType = gen.types.get(toID(field.hasTerrain('Infernal') ? 'Fire' : 'Rock'))!;
+    var rockType = gen.types.get(toID(field.hasTerrain('Crystal Fire', 'Crystal Water', 'Crystal Grass', 'Crystal Psychic') ? field.terrain!.slice(8) : field.hasTerrain('Infernal') ? 'Fire' : 'Rock'))!;
     var effectiveness = rockType.effectiveness[defender.types[0]]! *
         (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1)!;
     damage += Math.floor((effectiveness * defender.maxHP()) / 8);
