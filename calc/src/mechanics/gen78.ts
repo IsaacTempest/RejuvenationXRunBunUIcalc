@@ -151,16 +151,29 @@ export function calculateSMSSSV(
   if (field.hasTerrain("Concert Venue")) {
     if (move.named("Nature Power")) move = new Move(gen, "Hyper Voice", {isCrit: move.isCrit});
     if (move.named("Terrain Pulse")) move.type = "Normal";
-    for (const pokemon of [attacker, defender]) {
+    for (const [pokemon, side] of [[attacker, field.attackerSide], [defender, field.defenderSide]] as const) {
       if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Normal"];
       if (pokemon.hasAbility("Heavy Metal", "Punk Rock", "Rock Head", "Solid Rock", "Soundproof")) pokemon.boosts.def = Math.min(6, pokemon.boosts.def + 1);
       if (field.concertHype >= 1 && pokemon.hasAbility("Emergency Exit", "Run Away")) pokemon.boosts.spe = Math.min(6, pokemon.boosts.spe + 1);
       if (field.concertHype >= 2 && pokemon.hasAbility("Rattled")) pokemon.boosts.spe = Math.min(6, pokemon.boosts.spe + 2);
-      if (field.concertHype >= 2 && pokemon.status === 'slp') pokemon.status = '';
+      if (field.concertHype >= 2) {
+        const waking = pokemon.hasStatus("slp") || pokemon.hasAbility("Comatose");
+        if (waking && side.isConcertWakeUp) {
+          pokemon.originalCurHP = Math.max(0, pokemon.originalCurHP - Math.floor(pokemon.maxHP(true) / 4));
+          side.isConcertWakeUp = false;
+        }
+        if (pokemon.hasStatus("slp")) pokemon.status = "";
+        if (pokemon.hasAbility("Comatose")) pokemon.ability = "" as AbilityName;
+      }
     }
+    if (!attacker.curHP() || !defender.curHP()) return new Result(gen, attacker, defender, move, field, 0, {
+      attackerName: attacker.name, defenderName: defender.name, moveName: move.name,
+      terrain: field.terrain,
+    });
     if (attacker.hasItem("Synthetic Seed")) field.attackerSide.isHelpingHand = true;
     if (defender.hasItem("Synthetic Seed")) field.defenderSide.isHelpingHand = true;
   }
+  if (move.named("Fever Pitch") && attacker.hasStatus("slp")) attacker.status = "";
   if (field.hasTerrain("Colosseum") && move.named("Nature Power")) move = new Move(gen, "Beat Up", {isCrit: move.isCrit});
   if (move.named("Beat Up")) {
     const party = field.attackerSide.beatUpParty;
@@ -2221,9 +2234,10 @@ function calculateBasePowerSMSS(
     default:
       basePower = move.bp;
   }
+  if (move.named("Fever Pitch")) basePower = [40, 50, 65, 70, 85, 100, 130][field.feverPitchVolume - 5];
   if (field.hasTerrain("Concert Venue") && (field.concertHype === 0 || field.concertHype === 3)) {
     const limits: {[name: string]: [number, number]} = {
-      "Crush Grip": [1,120], "Wring Out": [1,120], "Dragon Energy": [1,150], "Eruption": [1,150], "Water Spout": [1,150],
+      "Fever Pitch": [40,130], "Crush Grip": [1,120], "Wring Out": [1,120], "Dragon Energy": [1,150], "Eruption": [1,150], "Water Spout": [1,150],
       "Electro Ball": [40,150], "Gyro Ball": [1,150], "Flail": [20,200], "Reversal": [20,200],
       "Fling": [10,130], "Frustration": [1,102], "Return": [1,102], "Grass Knot": [20,120], "Low Kick": [20,120],
       "Heat Crash": [40,120], "Heavy Slam": [40,120], "Natural Gift": [60,100], "Spit Up": [100,300], "Trump Card": [40,200]
@@ -3826,7 +3840,7 @@ function calculateBasePowerSMSS(
       break;
     // UI: Concert Venue | Internal: Concert Venue
     case "Concert Venue": {
-      // Temporary manual setting:
+      // Selected current Hype stage:
       // 0 = No Hype, 1 = Low Hype, 2 = Hyped, 3 = Super Hyped
       const concertHype = field.concertHype;
 

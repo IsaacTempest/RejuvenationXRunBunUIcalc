@@ -3,6 +3,7 @@ import {GameType, Weather, Terrain, TypeName} from './data/interface';
 
 export class Field implements State.Field {
   concertHype: number;
+  feverPitchVolume: number;
   gameType: GameType;
   weather?: Weather;
   terrain?: Terrain;
@@ -23,6 +24,7 @@ export class Field implements State.Field {
 
   constructor(field: Partial<State.Field> = {}) {
     this.concertHype = Math.max(0, Math.min(3, field.concertHype ?? 1));
+    this.feverPitchVolume = Math.max(5, Math.min(11, Math.floor(field.feverPitchVolume ?? 8)));
     this.gameType = field.gameType || 'Singles';
     this.terrain = field.terrain;
     this.overlay = field.overlay;
@@ -59,6 +61,7 @@ export class Field implements State.Field {
   clone() {
     return new Field({
       concertHype: this.concertHype,
+      feverPitchVolume: this.feverPitchVolume,
       gameType: this.gameType,
       weather: this.weather,
       terrain: this.terrain,
@@ -81,6 +84,7 @@ export class Field implements State.Field {
 }
 
 export class Side implements State.Side {
+  isConcertWakeUp?: boolean;
   beatUpParty?: number[];
   spikes: number;
   steelsurge: boolean;
@@ -118,6 +122,7 @@ export class Side implements State.Side {
   isSwitching?: 'out' | 'in';
 
   constructor(side: State.Side = {}) {
+    this.isConcertWakeUp = !!side.isConcertWakeUp;
     this.beatUpParty = side.beatUpParty?.slice();
     this.spikes = side.spikes || 0;
     this.steelsurge = !!side.steelsurge;
