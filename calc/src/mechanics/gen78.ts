@@ -1,4 +1,4 @@
-import { Generation, AbilityName, StatID, Terrain } from "../data/interface";
+import { Generation, AbilityName, StatID, Terrain, TypeName } from "../data/interface";
 import { toID } from "../util";
 import {
   getBerryResistType,
@@ -83,6 +83,10 @@ export function calculateSMSSSV(
         attackerName: attacker.name, defenderName: defender.name, moveName: move.name, terrain: field.terrain,
       });
     }
+  }
+  if (field.hasTerrain("Rainbow")) {
+    for (const pokemon of [attacker, defender]) if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Dragon"];
+    if (move.named("Nature Power")) move = new Move(gen, "Aurora Beam", {isCrit: move.isCrit});
   }
   // Terrain overlays retain the underlying field. Underwater destroys overlays.
   if (field.hasTerrain("Underwater")) field.overlay = undefined;
@@ -401,6 +405,8 @@ export function calculateSMSSSV(
     else if (field.hasTerrain("Infernal")) type = "Fire";
   }
   if (field.hasTerrain("Sky") && (move.named("Terrain Pulse") && isGrounded(attacker, field) || move.named("Weather Ball") && field.hasWeather("Strong Winds"))) type = "Flying";
+  if (move.named("Terrain Pulse") && isGrounded(attacker, field) &&
+      (field.hasTerrain("Rainbow") || field.overlay === "Rainbow")) type = "Dragon";
   move.type = type;
   if (field.hasTerrain("Water") && move.hasType("Ground")) return result;
 
@@ -1106,6 +1112,11 @@ export function calculateSMSSSV(
       const chart = gen.types.get(toID(extra))!.effectiveness;
       typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
     }
+  }
+  if ((field.hasTerrain("Rainbow") || field.overlay === "Rainbow") &&
+      move.hasType("Normal") && move.category === "Special" && field.rainbowType) {
+    const chart = gen.types.get(toID(field.rainbowType))!.effectiveness;
+    typeEffectiveness *= defender.types.reduce((value, t) => value * chart[t]!, 1);
   }
   if (typeEffectiveness === 0) {
     return result;
@@ -2747,6 +2758,7 @@ function calculateBasePowerSMSS(
         attacker.hasItem("Utility Umbrella")
       )
         basePower = move.bp;
+      if (field.hasTerrain("Rainbow")) basePower = move.bp * 2;
       desc.moveBP = basePower;
       break;
     case "Terrain Pulse":
@@ -3758,72 +3770,14 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Rainbow":
-      if (
-        move.named(
-          "Aurora Beam",
-          "Nature Power",
-          "Dazzling Gleam",
-          "Dragon Pulse",
-          "Fire Pledge",
-          "Fleur Cannon",
-          "Grass Pledge",
-          "Heart Stamp",
-          "HP",
-          "HP Bug",
-          "HP Dark",
-          "HP Dragon",
-          "HP Electric",
-          "HP Fairy",
-          "HP Fighting",
-          "HP Fire",
-          "HP Flying",
-          "HP Ghost",
-          "HP Grass",
-          "HP Ground",
-          "HP Ice",
-          "HP Poison",
-          "HP Psychic",
-          "HP Rock",
-          "HP Steel",
-          "HP Water",
-          "Judgment",
-          "Mist Ball",
-          "Moonblast",
-          "Mystica lFire",
-          "Prismatic Laser",
-          "Relic Song",
-          "Sacred Fire",
-          "Secret Power",
-          "Silver Wind",
-          "Solar Beam",
-          "Solar Blade",
-          "Sparkling Aria",
-          "Tri Attack",
-          "Water Pledge",
-          "Weather Ball",
-          "Zen Headbutt",
-          "Oceanic Operetta",
-          "Twinkle Tackle"
-        )
-      ) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Dark Pulse",
-          "Night Daze",
-          "Shadow Ball",
-          "Never-Ending Nightmare"
-        )
-      ) {
-        basePower *= 0.5;
-      } else if (
-        move.named("Splintered Stormshards", "Light That Burns the Sky")
-      ) {
-        basePower *= 1.3;
-      }
-      if (move.hasType("Normal") && move.category === "Special") {
-        basePower *= 1.5;
-      }
+      if (move.named("Aurora Beam", "Dazzling Gleam", "Dragon Pulse", "Fire Pledge", "Fleur Cannon",
+        "Grass Pledge", "Heart Stamp", "Judgment", "Lumina Crash", "Mirror Beam", "Mist Ball",
+        "Moonblast", "Mystical Fire", "Oceanic Operetta", "Prismatic Laser", "Relic Song", "Sacred Fire",
+        "Secret Power", "Silver Wind", "Solar Beam", "Solar Blade", "Sparkling Aria", "Tri Attack",
+        "Twinkle Tackle", "Water Pledge", "Weather Ball", "Zen Headbutt") ||
+        move.name.startsWith("Hidden Power") || move.name.startsWith("HP")) basePower *= 1.5;
+      if (move.named("Dark Pulse", "Never-Ending Nightmare", "Night Daze", "Shadow Ball")) basePower *= 0.5;
+      if (move.hasType("Normal") && move.category === "Special") basePower *= 1.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4645,6 +4599,8 @@ function calculateBPModsSMSS(
   turnOrder: string
 ): number[] {
   var bpMods = [];
+  if (field.overlay === "Rainbow" && !field.hasTerrain("Rainbow") && move.hasType("Normal") && move.category === "Special") bpMods.push(5325);
+
   if (field.hasTerrain("Water") && attacker.hasAbility("Propeller Tail") &&
       (gen.moves.get(toID(move.originalName))?.priority || 0) > 0) bpMods.push(6144);
 
@@ -5265,7 +5221,7 @@ function calculateDfModsSMSS(
     hitsPhysical = false;
   }
   var dfMods = [];
-  if (field.hasTerrain("Dark Crystal") && defender.hasAbility("Prism Armor")) {
+  if (field.hasTerrain("Dark Crystal", "Rainbow") && defender.hasAbility("Prism Armor")) {
     dfMods.push(5448); // v14: Defense and Special Defense x1.33, in addition to normal Prism Armor.
     desc.defenderAbility = defender.ability;
   }
@@ -5411,7 +5367,7 @@ function calculateFinalModsSMSS(
     isCritical = false;
   }
   var finalMods = [];
-  if (field.hasTerrain("Misty") && move.hasType("Poison") &&
+  if (field.hasTerrain("Misty", "Rainbow") && move.hasType("Poison") &&
       (defender.hasAbility("Pastel Veil") || field.defenderSide.isPastelVeil)) finalMods.push(2048);
 
   if (
@@ -5532,7 +5488,6 @@ function calculateFinalModsSMSS(
   if (defender.hasAbility("Prism Armor")) {
     if (
       field.hasTerrain(
-        "Rainbow",
         "Crystal Fire",
         "Crystal Water",
         "Crystal Grass",

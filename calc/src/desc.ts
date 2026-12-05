@@ -602,7 +602,7 @@ export function getEndOfTurn(
           texts.push(damage + ' Stealth Rock damage in Wasteland');
       }
   }
-  else if ((field.hasTerrain('Misty', 'Swamp') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Underwater') && defender.hasAbility('Dry Skin', 'Water Abosrb') && isGrounded(defender, field)) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
+  else if ((field.hasTerrain('Misty', 'Swamp') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Underwater') && defender.hasAbility('Dry Skin', 'Water Abosrb') && isGrounded(defender, field)) ||
       (field.hasTerrain('Forest') && defender.hasAbility('Sap Sipper')) || (field.hasTerrain('Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2') && defender.hasAbility('Volt Absorb'))) {
       damage += Math.floor(defender.maxHP() / 16);
       if (defender.hasStatus('slp') && field.hasTerrain('Rainbow')) {
@@ -676,6 +676,10 @@ export function getEndOfTurn(
   if (field.hasTerrain('Water') && isGrounded(defender, field) && defender.hasAbility('Dry Skin', 'Water Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
     texts.push('Water Surface recovery');
+  }
+  if ((field.hasTerrain('Rainbow') || field.overlay === 'Rainbow') && (defender.hasStatus('slp') || defender.hasAbility('Comatose'))) {
+    damage += Math.floor(defender.maxHP() / 16);
+    texts.push('Rainbow sleep recovery');
   }
   if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
     damage += Math.floor(defender.maxHP() / 16);
@@ -804,7 +808,7 @@ export function getEndOfTurn(
     }
   } else if (
     (defender.hasStatus('slp') || defender.hasAbility('Comatose')) &&
-    attacker.hasAbility('Bad Dreams') &&
+    attacker.hasAbility('Bad Dreams') && !field.hasTerrain('Rainbow') && field.overlay !== 'Rainbow' &&
     !defender.hasAbility('Magic Guard')
   ) {
     damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Infernal') ? 4 : 8));
