@@ -824,25 +824,46 @@
 <label><input id="aquaRingR" type="checkbox" class="calc-trigger" />Right Aqua Ring</label>
 <label><input id="tarShotL" type="checkbox" class="calc-trigger" />Left Tar Shot</label>
 <label><input id="tarShotR" type="checkbox" class="calc-trigger" />Right Tar Shot</label>
+<label><input type="checkbox" id="targetingAlly" class="calc-trigger">Target is an ally (Blessed)</label>
+<label><input type="checkbox" id="steelySpiritL" class="calc-trigger">Left allied Steely Spirit</label>
+<label><input type="checkbox" id="steelySpiritR" class="calc-trigger">Right allied Steely Spirit</label>
+<label><input type="checkbox" id="mirrorArmorL" class="calc-trigger">Left allied Mirror Armor</label>
+<label><input type="checkbox" id="mirrorArmorR" class="calc-trigger">Right allied Mirror Armor</label>
+<label for="rainbowType">Rainbow secondary type</label><select id="rainbowType" class="calc-trigger"><option value="">Choose the current roll</option><option>Normal</option><option>Fire</option><option>Water</option><option>Grass</option><option>Electric</option><option>Ice</option><option>Fighting</option><option>Poison</option><option>Ground</option><option>Flying</option><option>Psychic</option><option>Bug</option><option>Rock</option><option>Ghost</option><option>Dragon</option><option>Dark</option><option>Steel</option><option>Fairy</option></select>
 <label><input id="trappedL" type="checkbox" class="calc-trigger" />Left trapped</label>
                     <label><input id="trappedR" type="checkbox" class="calc-trigger" />Right trapped</label>
 <label><input id="amuletCoinL" type="checkbox" class="calc-trigger" />Left ally Amulet Coin</label>
 <label><input id="amuletCoinR" type="checkbox" class="calc-trigger" />Right ally Amulet Coin</label>
 <label><input id="victoryStarL" type="checkbox" class="calc-trigger" />Left ally Victory Star</label>
+<label for="shelterTypeL">Left active Shelter type</label><select id="shelterTypeL" class="calc-trigger"><option value="">Inactive</option><option>Normal</option><option>Fire</option><option>Water</option><option>Grass</option><option>Electric</option><option>Ice</option><option>Fighting</option><option>Poison</option><option>Ground</option><option>Flying</option><option>Psychic</option><option>Bug</option><option>Rock</option><option>Ghost</option><option>Dragon</option><option>Dark</option><option>Steel</option><option>Fairy</option><option>Shadow</option><option>???</option></select>
+<label><input id="rockySubstituteL" type="checkbox" class="calc-trigger" />Left behind Substitute (Rocky Field)</label>
+<label for="shelterTypeR">Right active Shelter type</label><select id="shelterTypeR" class="calc-trigger"><option value="">Inactive</option><option>Normal</option><option>Fire</option><option>Water</option><option>Grass</option><option>Electric</option><option>Ice</option><option>Fighting</option><option>Poison</option><option>Ground</option><option>Flying</option><option>Psychic</option><option>Bug</option><option>Rock</option><option>Ghost</option><option>Dragon</option><option>Dark</option><option>Steel</option><option>Fairy</option><option>Shadow</option><option>???</option></select>
+<label><input id="rockySubstituteR" type="checkbox" class="calc-trigger" />Right behind Substitute (Rocky Field)</label>
 <label for="fieldTypeL">Left random field type</label><select id="fieldTypeL" class="calc-trigger"><option value="">Unchanged / Normal Terrain Pulse</option><option>Normal</option><option>Fire</option><option>Water</option><option>Grass</option><option>Electric</option><option>Ice</option><option>Fighting</option><option>Poison</option><option>Ground</option><option>Flying</option><option>Psychic</option><option>Bug</option><option>Rock</option><option>Ghost</option><option>Dragon</option><option>Dark</option><option>Steel</option><option>Fairy</option></select>
 <label><input id="victoryStarR" type="checkbox" class="calc-trigger" />Right ally Victory Star</label>
 <label for="fieldTypeR">Right random field type</label><select id="fieldTypeR" class="calc-trigger"><option value="">Unchanged / Normal Terrain Pulse</option><option>Normal</option><option>Fire</option><option>Water</option><option>Grass</option><option>Electric</option><option>Ice</option><option>Fighting</option><option>Poison</option><option>Ground</option><option>Flying</option><option>Psychic</option><option>Bug</option><option>Rock</option><option>Ghost</option><option>Dragon</option><option>Dark</option><option>Steel</option><option>Fairy</option></select>
 <label>Left turns on field (World of Nightmares)<input id="nightmareTurnsL" type="number" min="1" value="1" class="calc-trigger" /></label>
 <label>Right turns on field (World of Nightmares)<input id="nightmareTurnsR" type="number" min="1" value="1" class="calc-trigger" /></label>
+<label title="Enable only when this attack changes or removes the base field. Overlay removal alone does not qualify."><input id="fieldTransition" type="checkbox" class="calc-trigger" />Attack changes the base field (1.3×)</label>
 <label>Concert Hype <select id="concertHype" class="calc-trigger"><option value="0">No Hype</option><option value="1" selected>Low Hype</option><option value="2">Hyped</option><option value="3">Super Hyped</option></select></label>
+<label>Fever Pitch volume <select id="feverPitchVolume" class="calc-trigger"><option value="5">5 (40 BP)</option><option value="6">6 (50 BP)</option><option value="7">7 (65 BP)</option><option value="8" selected>8 (70 BP)</option><option value="9">9 (85 BP)</option><option value="10">10 (100 BP)</option><option value="11">11 (130 BP)</option></select></label>
+<label><input id="concertWakeL" type="checkbox" class="calc-trigger" />Apply left pending Concert wake-up HP loss</label>
+<label><input id="concertWakeR" type="checkbox" class="calc-trigger" />Apply right pending Concert wake-up HP loss</label>
 <label>Left Beat Up eligible party base Attack <input id="beatUpPartyL" class="calc-trigger" placeholder="100, 80, 120" /></label>
 <label>Right Beat Up eligible party base Attack <input id="beatUpPartyR" class="calc-trigger" placeholder="100, 80, 120" /></label>
 <label><input id="flowerVeilL" type="checkbox" class="calc-trigger" />Left ally Flower Veil</label>
 <label><input id="flowerVeilR" type="checkbox" class="calc-trigger" />Right ally Flower Veil</label>
 <label><input id="ingrainL" type="checkbox" class="calc-trigger" />Left Ingrain</label>
 <label><input id="ingrainR" type="checkbox" class="calc-trigger" />Right Ingrain</label>
+<label>Left Toxic Spikes <select id="toxicSpikesL" class="calc-trigger"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+<label><input id="semiInvulnerableL" type="checkbox" class="calc-trigger" />Left semi-invulnerable</label>
+<label>Right Toxic Spikes <select id="toxicSpikesR" class="calc-trigger"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+<label><input id="semiInvulnerableR" type="checkbox" class="calc-trigger" />Right semi-invulnerable</label>
+<label><input id="caveCollapse" type="checkbox" class="calc-trigger" />Cave collapse (second quake)</label>
+<label><input id="endureL" type="checkbox" class="calc-trigger" />Left Endure</label>
+<label><input id="endureR" type="checkbox" class="calc-trigger" />Right Endure</label>
 <label for="fieldOverlay">Terrain overlay</label>
-                    <select id="fieldOverlay" class="calc-trigger"><option value="">None</option><option value="Electric">Electric Terrain</option><option value="Grassy">Grassy Terrain</option><option value="Misty">Misty Terrain</option><option value="Psychic">Psychic Terrain</option></select> <label>High Striker roll <select id="highStrikerRoll" class="calc-trigger"><option value="">All rolls</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select></label>
+                    <select id="fieldOverlay" class="calc-trigger"><option value="">None</option><option value="Electric">Electric Terrain</option><option value="Grassy">Grassy Terrain</option><option value="Misty">Misty Terrain</option><option value="Psychic">Psychic Terrain</option><option value="Rainbow">Rainbow Field</option></select> <label>High Striker roll <select id="highStrikerRoll" class="calc-trigger"><option value="">All rolls</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select></label>
                     <span class="visually-hidden" id="selectTerrainInstruction">Select the current terrain.</span>
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Ashen Beach" id="ashenbeach" /><label class="btn btn-xxxwide btn-left" for="ashenbeach">Beach</label>
 						 		<input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Frozen Dimensional" id="frozendimensional" />
@@ -922,7 +943,7 @@
 						 
                 <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Misty" id="misty" /><label class="btn btn-xxxwide btn-right" for="misty">Misty Terrain</label>
 						 
-                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Mountain" id="mountain" /><label class="btn btn-xxxwide btn-left" for="mountain">Mountain</label>
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Mountain" id="mountain" /><label class="btn btn-xxxwide btn-left" for="mountain" title="Wind boosts stack during Strong Winds; enter seed Attack stages manually">Mountain</label>
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Murkwater" id="murkwater" /><label class="btn btn-xxxwide btn-mid" for="murkwater">Murkwater</label>
 						 
@@ -934,7 +955,7 @@
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Rocky" id="rocky" /><label class="btn btn-xxxwide btn-right" for="rocky">Rocky</label>
 						 
-                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Snowy Mt" id="snowymt" /><label class="btn btn-xxxwide btn-left" for="snowymt">Snowy Mountain</label>
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Snowy Mt" id="snowymt" /><label class="btn btn-xxxwide btn-left" for="snowymt" title="Wind bonuses stack; Ice Scales negates Ice-type weaknesses">Snowy Mountain</label>
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Starlight" id="starlight" /><label class="btn btn-xxxwide btn-mid" for="starlight">Starlight</label>
 						 
@@ -2025,27 +2046,27 @@
     <script type="text/javascript" src="./js/data/truck.js"></script>
     <script type="text/javascript" src="./calc/data/types.js?f2d6901c"></script>
     <script type="text/javascript" src="./calc/data/natures.js?28612810"></script>
-    <script type="text/javascript" src="./calc/data/abilities.js?bb2691b3"></script>
-    <script type="text/javascript" src="./calc/data/moves.js?dd4eaab2"></script>
+    <script type="text/javascript" src="./calc/data/abilities.js?0553f62a"></script>
+    <script type="text/javascript" src="./calc/data/moves.js?d7fa8a4b"></script>
     <script type="text/javascript" src="./calc/data/items.js?2225ec9a"></script>
     <script type="text/javascript" src="./calc/data/index.js?abecbd82"></script>
     <script type="text/javascript" src="./calc/move.js?534d092a"></script>
     <script type="text/javascript" src="./calc/pokemon.js?d34f029e"></script>
-    <script type="text/javascript" src="./calc/field.js?c09ddb13"></script>
+    <script type="text/javascript" src="./calc/field.js?1e43703b"></script>
     <script type="text/javascript" src="./calc/items.js?10064fda"></script>
-    <script type="text/javascript" src="./calc/mechanics/util.js?107886bf"></script>
+    <script type="text/javascript" src="./calc/mechanics/util.js?7e741154"></script>
     <script type="text/javascript" src="./calc/mechanics/gen789.js?c2a029fd"></script>
-    <script type="text/javascript" src="./calc/mechanics/gen78.js?b0b63534"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen78.js?bf78912e"></script>
     <script type="text/javascript" src="./calc/mechanics/gen56.js?a1115b60"></script>
     <script type="text/javascript" src="./calc/mechanics/gen4.js?f3f448f1"></script>
     <script type="text/javascript" src="./calc/mechanics/gen3.js?8c0fb6f4"></script>
     <script type="text/javascript" src="./calc/mechanics/gen12.js?199f8ca6"></script>
     <script type="text/javascript" src="./calc/calc.js?d5ff5f06"></script>
-    <script type="text/javascript" src="./calc/desc.js?b72a3872"></script>
+    <script type="text/javascript" src="./calc/desc.js?10478d29"></script>
     <script type="text/javascript" src="./calc/result.js?5aa066ae"></script>
     <script type="text/javascript" src="./calc/adaptable.js?92e49194"></script>
     <script type="text/javascript" src="./calc/index.js?6214c44a"></script>
-    <script type="text/javascript" src="./js/shared_controls.js?5d896019"></script>
+    <script type="text/javascript" src="./js/shared_controls.js?f99744ec"></script>
     <script type="text/javascript" src="./js/index_randoms_controls.js?0a0407ae"></script>
     <script type="text/javascript" src="./js/moveset_import.js?cc815ca1"></script>
 </div>

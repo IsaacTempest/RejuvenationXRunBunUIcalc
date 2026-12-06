@@ -20,16 +20,21 @@ exports.__esModule = true;
 var Field = (function () {
     function Field(field) {
         if (field === void 0) { field = {}; }
-        var _a;
+        var _a, _b;
+        this.isFieldTransition = !!field.isFieldTransition;
         this.concertHype = Math.max(0, Math.min(3, (_a = field.concertHype) !== null && _a !== void 0 ? _a : 1));
+        this.feverPitchVolume = Math.max(5, Math.min(11, Math.floor((_b = field.feverPitchVolume) !== null && _b !== void 0 ? _b : 8)));
         this.gameType = field.gameType || 'Singles';
         this.terrain = field.terrain;
         this.overlay = field.overlay;
         this.highStrikerRoll = field.highStrikerRoll;
+        this.rainbowType = field.rainbowType;
         this.weather = field.weather;
         this.isMagicRoom = !!field.isMagicRoom;
         this.isWonderRoom = !!field.isWonderRoom;
+        this.isTargetingAlly = !!field.isTargetingAlly;
         this.isGravity = !!field.isGravity;
+        this.isCaveCollapse = !!field.isCaveCollapse;
         this.isAuraBreak = field.isAuraBreak || false;
         this.isFairyAura = field.isFairyAura || false;
         this.isDarkAura = field.isDarkAura || false;
@@ -61,15 +66,20 @@ var Field = (function () {
     };
     Field.prototype.clone = function () {
         return new Field({
+            isFieldTransition: this.isFieldTransition,
             concertHype: this.concertHype,
+            feverPitchVolume: this.feverPitchVolume,
             gameType: this.gameType,
             weather: this.weather,
             terrain: this.terrain,
             overlay: this.overlay,
             highStrikerRoll: this.highStrikerRoll,
+            rainbowType: this.rainbowType,
             isMagicRoom: this.isMagicRoom,
             isWonderRoom: this.isWonderRoom,
             isGravity: this.isGravity,
+            isTargetingAlly: this.isTargetingAlly,
+            isCaveCollapse: this.isCaveCollapse,
             attackerSide: this.attackerSide,
             defenderSide: this.defenderSide,
             isAuraBreak: this.isAuraBreak,
@@ -88,6 +98,7 @@ var Side = (function () {
     function Side(side) {
         if (side === void 0) { side = {}; }
         var _a;
+        this.isConcertWakeUp = !!side.isConcertWakeUp;
         this.beatUpParty = (_a = side.beatUpParty) === null || _a === void 0 ? void 0 : _a.slice();
         this.spikes = side.spikes || 0;
         this.steelsurge = !!side.steelsurge;
@@ -105,12 +116,16 @@ var Side = (function () {
         this.isHelpingHand = !!side.isHelpingHand;
         this.isFlowerGift = !!side.isFlowerGift;
         this.isFriendGuard = !!side.isFriendGuard;
+        this.isMirrorArmor = !!side.isMirrorArmor;
+        this.isSteelySpirit = !!side.isSteelySpirit;
         this.isPastelVeil = !!side.isPastelVeil;
         this.isDiving = !!side.isDiving;
         this.isVictoryStar = !!side.isVictoryStar;
         this.isAmuletCoin = !!side.isAmuletCoin;
         this.nightmareTurns = Math.max(1, Math.floor(side.nightmareTurns || 1));
         this.fieldType = side.fieldType;
+        this.shelterType = side.shelterType;
+        this.isRockySubstitute = !!side.isRockySubstitute;
         this.isFlowerVeil = !!side.isFlowerVeil;
         this.isIngrain = !!side.isIngrain;
         this.isAquaRing = !!side.isAquaRing;
@@ -119,6 +134,9 @@ var Side = (function () {
         this.isNightmare = !!side.isNightmare;
         this.isEruptionProtected = !!side.isEruptionProtected;
         this.isTrapped = !!side.isTrapped;
+        this.toxicSpikes = side.toxicSpikes || 0;
+        this.isSemiInvulnerable = !!side.isSemiInvulnerable;
+        this.isEndure = !!side.isEndure;
         this.isAuroraVeil = !!side.isAuroraVeil;
         this.isBattery = !!side.isBattery;
         this.isPowerSpot = !!side.isPowerSpot;

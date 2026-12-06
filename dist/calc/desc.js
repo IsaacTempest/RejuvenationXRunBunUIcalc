@@ -15,6 +15,15 @@ var __read = (this && this.__read) || function (o, n) {
     }
     return ar;
 };
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
 exports.__esModule = true;
 
 var field_1 = require("./field");
@@ -62,10 +71,11 @@ function getRecovery(gen, attacker, defender, move, damage, notation, field) {
     var text = '';
     var ignoresShellBell = gen.num === 3 && move.named('Doom Desire', 'Future Sight');
     if (attacker.hasItem('Shell Bell') && !ignoresShellBell) {
-        var max = Math.round(defender.maxHP() / 8);
+        var divisor = field.hasTerrain('Ashen Beach') ? 4 : 8;
+        var max = Math.round(defender.curHP() / divisor);
         for (var i = 0; i < minD.length; i++) {
-            recovery[0] += Math.min(Math.round(minD[i] * move.hits / 8), max);
-            recovery[1] += Math.min(Math.round(maxD[i] * move.hits / 8), max);
+            recovery[0] += Math.min(Math.round(minD[i] * move.hits / divisor), max);
+            recovery[1] += Math.min(Math.round(maxD[i] * move.hits / divisor), max);
         }
     }
     if (move.named('G-Max Finale')) {
@@ -74,10 +84,11 @@ function getRecovery(gen, attacker, defender, move, damage, notation, field) {
     if (move.drain) {
         var percentHealed = move.drain[0] / move.drain[1];
         var root = attacker.hasItem('Big Root') ? (field.hasTerrain('Grassy') ? 1.6 : 1.3) : 1;
-        var max = Math.round(defender.maxHP() * percentHealed) * root;
+        var max = Math.round(defender.curHP() * percentHealed) * root;
+        var ooze = defender.hasAbility('Liquid Ooze') ? (attacker.hasAbility('Magic Guard') ? 0 : field.hasTerrain('Wasteland', 'Corrupted Cave') ? -2 : -1) : 1;
         for (var i = 0; i < minD.length; i++) {
-            recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed) * root, max);
-            recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed) * root, max);
+            recovery[0] += Math.min(Math.round(minD[i] * move.hits * percentHealed) * root, max) * ooze;
+            recovery[1] += Math.min(Math.round(maxD[i] * move.hits * percentHealed) * root, max) * ooze;
         }
     }
     if (field.hasTerrain('Deux Finalis') && attacker.hasAbility('Dark Aura')) {
@@ -86,16 +97,12 @@ function getRecovery(gen, attacker, defender, move, damage, notation, field) {
             recovery[1] += Math.floor(Math.min(maxD[i] * move.hits, defender.curHP()) / 3);
         }
     }
-    if (move.drain && defender.hasAbility('Liquid Ooze') && field.hasTerrain('Corrupted Cave')) {
-        recovery[0] *= -2;
-        recovery[1] *= -2;
-        return { recovery: recovery, text: "".concat(-recovery[0], " - ").concat(-recovery[1], " HP Liquid Ooze damage") };
-    }
-    if (recovery[1] === 0)
+    recovery.sort(function (a, b) { return a - b; });
+    if (recovery[0] === 0 && recovery[1] === 0)
         return { recovery: recovery, text: text };
     var minHealthRecovered = toDisplay(notation, recovery[0], attacker.maxHP());
     var maxHealthRecovered = toDisplay(notation, recovery[1], attacker.maxHP());
-    text = "".concat(minHealthRecovered, " - ").concat(maxHealthRecovered).concat(notation, " recovered");
+    text = "".concat(minHealthRecovered, " - ").concat(maxHealthRecovered).concat(notation, " ").concat(recovery[1] < 0 ? "Liquid Ooze damage (negative recovery)" : "recovered");
     return { recovery: recovery, text: text };
 }
 exports.getRecovery = getRecovery;
@@ -189,6 +196,7 @@ function getRecoil(gen, attacker, defender, move, damage, notation, field) {
 }
 exports.getRecoil = getRecoil;
 function getKOChance(gen, attacker, defender, move, field, damage, err) {
+    var _a;
     if (err === void 0) { err = true; }
     if (move.named('Magnitude') && !field.hasTerrain('Big Top')) {
         damage = combine(gen78_1.magdmg);
@@ -226,6 +234,10 @@ function getKOChance(gen, attacker, defender, move, field, damage, err) {
     }
     var hazards = getHazards(gen, defender, field.defenderSide, field);
     var eot = getEndOfTurn(gen, attacker, defender, move, field);
+    var consumed = getWastelandHazards(gen, defender, field);
+    var collapse = getCaveCollapse(defender, field);
+    consumed.damage += collapse.damage;
+    (_a = consumed.texts).push.apply(_a, __spreadArray([], __read(collapse.texts), false));
     var toxicCounter = defender.hasStatus('tox') && !defender.hasAbility('Magic Guard') && !(field.hasTerrain('Colosseum') && defender.hasAbility('Wonder Guard')) ? defender.toxicCounter : 0;
     var qualifier = '';
     if (move.hits > 1) {
@@ -235,8 +247,8 @@ function getKOChance(gen, attacker, defender, move, field, damage, err) {
     var hazardsText = hazards.texts.length > 0
         ? ' after ' + serializeText(hazards.texts)
         : '';
-    var afterText = hazards.texts.length > 0 || eot.texts.length > 0
-        ? ' after ' + serializeText(hazards.texts.concat(eot.texts))
+    var afterText = hazards.texts.length > 0 || eot.texts.length > 0 || consumed.texts.length > 0
+        ? ' after ' + serializeText(hazards.texts.concat(eot.texts, consumed.texts))
         : '';
     if ((move.timesUsed === 1 && move.timesUsedWithMetronome === 1) || move.isZ) {
         var chance = computeKOChance(damage, defender.curHP() - hazards.damage, 0, 1, 1, defender.maxHP(), toxicCounter);
@@ -250,11 +262,17 @@ function getKOChance(gen, attacker, defender, move, field, damage, err) {
                 text: qualifier + Math.round(chance * 1000) / 10 + "% chance to OHKO".concat(hazardsText)
             };
         }
+        if (consumed.damage) {
+            var endChance = computeKOChance(damage, defender.curHP() - consumed.damage + eot.damage, 0, 1, 1, defender.maxHP(), toxicCounter);
+            if (endChance > 0)
+                return { chance: endChance, n: 1,
+                    text: "".concat(endChance === 1 ? 'guaranteed' : Math.round(endChance * 1000) / 10 + '% chance to', " KO after the first turn").concat(afterText) };
+        }
         if (damage.length === 256) {
             qualifier = 'approx. ';
         }
         for (var i = 2; i <= 4; i++) {
-            var chance_1 = computeKOChance(damage, defender.curHP() - hazards.damage, eot.damage, i, 1, defender.maxHP(), toxicCounter);
+            var chance_1 = computeKOChance(damage, defender.curHP() - hazards.damage - consumed.damage, eot.damage, i, 1, defender.maxHP(), toxicCounter);
             if (chance_1 === 1) {
                 return { chance: chance_1, n: i, text: "".concat(qualifier || 'guaranteed ').concat(i, "HKO").concat(afterText) };
             }
@@ -268,11 +286,11 @@ function getKOChance(gen, attacker, defender, move, field, damage, err) {
         }
         for (var i = 5; i <= 9; i++) {
             if (predictTotal(damage[0], eot.damage, i, 1, toxicCounter, defender.maxHP()) >=
-                defender.curHP() - hazards.damage) {
+                defender.curHP() - hazards.damage - consumed.damage) {
                 return { chance: 1, n: i, text: "".concat(qualifier || 'guaranteed ').concat(i, "HKO").concat(afterText) };
             }
             else if (predictTotal(damage[damage.length - 1], eot.damage, i, 1, toxicCounter, defender.maxHP()) >=
-                defender.curHP() - hazards.damage) {
+                defender.curHP() - hazards.damage - consumed.damage) {
                 return { n: i, text: qualifier + "possible ".concat(i, "HKO").concat(afterText) };
             }
         }
@@ -344,7 +362,7 @@ function getHazards(gen, defender, defenderSide, field) {
     var texts = [];
     if (field.hasTerrain('Colosseum') && defender.hasAbility('Wonder Guard'))
         return { damage: damage, texts: texts };
-    if (defender.hasItem('Heavy-Duty Boots')) {
+    if (field.hasTerrain('Wasteland') || defender.hasItem('Heavy-Duty Boots')) {
         return { damage: damage, texts: texts };
     }
     if (field.hasTerrain('Corrosive') && (0, util_2.isGrounded)(defender, field) &&
@@ -355,7 +373,7 @@ function getHazards(gen, defender, defenderSide, field) {
         texts.push('Corrosive entry damage');
     }
     if ((defenderSide.isSR && !defender.hasAbility('Magic Guard', 'Mountaineer')) || (field.hasTerrain('Rocky', 'Cave') && defender.hasItem('Telluric Seed') && !defender.hasAbility('Magic Guard', 'Mountaineer'))) {
-        var rockType = gen.types.get((0, util_1.toID)(field.hasTerrain('Infernal', 'Superheated') ? 'Fire' : field.hasTerrain('Corrupted Cave') ? 'Poison' : 'Rock'));
+        var rockType = gen.types.get((0, util_1.toID)(field.hasTerrain('Crystal Fire', 'Crystal Water', 'Crystal Grass', 'Crystal Psychic') ? field.terrain.slice(8) : field.hasTerrain('Infernal', 'Superheated', "Dragon's Den") ? 'Fire' : field.hasTerrain('Corrupted Cave') ? 'Poison' : 'Rock'));
         var effectiveness = rockType.effectiveness[defender.types[0]] *
             (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1);
         damage += Math.floor((effectiveness * defender.maxHP()) / 8);
@@ -442,6 +460,48 @@ function getHazards(gen, defender, defenderSide, field) {
     return { damage: damage, texts: texts };
 }
 exports.getHazards = getHazards;
+function getCaveCollapse(defender, field) {
+    var damage = 0;
+    var side = field.defenderSide;
+    if (!field.hasTerrain('Cave') || !field.isCaveCollapse || side.isProtected ||
+        defender.hasAbility('Bulletproof', 'Earth Eater', 'Rock Head'))
+        return { damage: damage, texts: [] };
+    if (defender.hasAbility('Prism Armor', 'Solid Rock'))
+        damage = Math.floor(defender.maxHP() / 3);
+    else if (defender.hasAbility('Battle Armor', 'Shell Armor'))
+        damage = Math.floor(defender.maxHP() / 2);
+    else if (side.isEndure || defender.hasAbility('Stalwart') ||
+        defender.hasAbility('Sturdy') && defender.curHP() === defender.maxHP())
+        damage = defender.curHP() - 1;
+    else
+        damage = defender.curHP();
+    return { damage: damage, texts: ['cave collapse'] };
+}
+exports.getCaveCollapse = getCaveCollapse;
+function getWastelandHazards(gen, defender, field) {
+    var damage = 0;
+    var texts = [];
+    var side = field.defenderSide;
+    if (!field.hasTerrain('Wasteland') || defender.hasAbility('Magic Guard') || side.isSemiInvulnerable)
+        return { damage: damage, texts: texts };
+    if ((0, util_2.isGrounded)(defender, field)) {
+        if (side.spikes) {
+            damage += Math.floor(defender.maxHP() / 3) * side.spikes;
+            texts.push('consumed Spikes');
+        }
+        if (side.toxicSpikes && !defender.hasType('Poison', 'Steel')) {
+            damage += Math.floor(defender.maxHP() / 8) * side.toxicSpikes;
+            texts.push('consumed Toxic Spikes');
+        }
+    }
+    if (side.isSR) {
+        var rock_1 = gen.types.get((0, util_1.toID)('Rock')).effectiveness;
+        damage += Math.floor(defender.maxHP() * defender.types.reduce(function (v, t) { return v * rock_1[t]; }, 1) / 4);
+        texts.push('consumed Stealth Rock');
+    }
+    return { damage: damage, texts: texts };
+}
+exports.getWastelandHazards = getWastelandHazards;
 function getEndOfTurn(gen, attacker, defender, move, field) {
     if (field.hasTerrain('Colosseum')) {
         if (attacker.hasAbility('Wonder Guard')) {
@@ -460,8 +520,8 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     if (eruption && !defender.hasType('Fire') && !field.defenderSide.isAquaRing &&
         !field.defenderSide.isEruptionProtected && !defender.hasAbility('Battle Armor', 'Blaze', 'Flame Body', 'Flare Boost', 'Flash Fire', 'Magic Guard', 'Magma Armor', 'Prism Armor', 'Shell Armor', 'Solid Rock', 'Sturdy', 'Water Bubble', 'Wonder Guard')) {
         var chart_3 = gen.types.get((0, util_1.toID)('Fire')).effectiveness;
-        var effectiveness_3 = defender.types.reduce(function (value, t) { return value * chart_3[t]; }, 1);
-        damage -= Math.floor(defender.maxHP() * effectiveness_3 * (field.defenderSide.isTarShot ? 2 : 1) /
+        var effectiveness = defender.types.reduce(function (value, t) { return value * chart_3[t]; }, 1);
+        damage -= Math.floor(defender.maxHP() * effectiveness * (field.defenderSide.isTarShot ? 2 : 1) /
             (defender.hasAbility('Thick Fat') ? 16 : 8));
         texts.push('volcanic eruption damage');
     }
@@ -525,29 +585,16 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     if (field.hasTerrain('Burning', 'Infernal') && (0, util_2.isGrounded)(defender, field) && !defender.hasType('Fire') &&
         !field.defenderSide.isAquaRing && !defender.hasAbility('Magic Guard', 'Flame Body', 'Flare Boost', 'Flash Fire', 'Heatproof', 'Magma Armor', 'Water Bubble', 'Water Veil', 'Well-Baked Body')) {
         var chart_4 = gen.types.get((0, util_1.toID)('Fire')).effectiveness;
-        var effectiveness_4 = defender.types.reduce(function (value, type) { return value * chart_4[type]; }, 1);
+        var effectiveness = defender.types.reduce(function (value, type) { return value * chart_4[type]; }, 1);
         var multiplier = field.defenderSide.isTarShot || defender.hasAbility('Fluffy', 'Grass Pelt', 'Ice Body', 'Leaf Guard') ? 2 : 1;
-        damage -= Math.floor(defender.maxHP() * effectiveness_4 * multiplier / 8);
+        damage -= Math.floor(defender.maxHP() * effectiveness * multiplier / 8);
         texts.push('Volcanic Field damage');
     }
     if ((field.hasTerrain('Water', 'Murkwater') && defender.hasItem('Elemental Seed')) || (field.hasTerrain('Grassy') && defender.hasItem('Elemental Seed'))) {
         damage += Math.floor(defender.maxHP() / (field.hasTerrain('Grassy', 'Water') ? 8 : 16));
         texts.push(damage + ' ' + defender.item + ' recovery in ' + field.terrain);
     }
-    else if (field.hasTerrain('Wasteland')) {
-        if (field.defenderSide.spikes > 0 && (0, util_2.isGrounded)(defender, field)) {
-            damage -= Math.floor(defender.maxHP() / 3);
-            texts.push(damage + ' Spikes damage in Wasteland');
-        }
-        if (field.defenderSide.isSR) {
-            var rockType = gen.types.get((0, util_1.toID)('rock'));
-            var effectiveness = rockType.effectiveness[defender.types[0]] *
-                (defender.types[1] ? rockType.effectiveness[defender.types[1]] : 1);
-            damage -= Math.floor((effectiveness * defender.maxHP()) / 4);
-            texts.push(damage + ' Stealth Rock damage in Wasteland');
-        }
-    }
-    else if ((field.hasTerrain('Misty') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) || (field.hasTerrain('Rainbow') && defender.hasStatus('slp')) ||
+    else if ((field.hasTerrain('Misty') && !field.hasWeather('Rain', 'Heavy Rain', 'Harsh Sunshine') && defender.hasAbility('Dry Skin')) ||
         (field.hasTerrain('Forest') && defender.hasAbility('Sap Sipper')) || (field.hasTerrain('Short-Circuit 0.5', 'Short-Circuit 0.8', 'Short-Circuit 1.2', 'Short-Circuit 1.5', 'Short-Circuit 2') && defender.hasAbility('Volt Absorb'))) {
         damage += Math.floor(defender.maxHP() / 16);
         if (defender.hasStatus('slp') && field.hasTerrain('Rainbow')) {
@@ -565,10 +612,10 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         if (!defender.hasType('Poison', 'Steel') && !field.defenderSide.isPastelVeil &&
             !defender.hasAbility('Immunity', 'Magic Guard', 'Pastel Veil', 'Poison Heal', 'Surge Surfer', 'Toxic Boost', 'Wonder Guard')) {
             var chart_5 = gen.types.get((0, util_1.toID)('Poison')).effectiveness;
-            var effectiveness_5 = defender.types.reduce(function (value, type) { return value * chart_5[type]; }, 1);
+            var effectiveness = defender.types.reduce(function (value, type) { return value * chart_5[type]; }, 1);
             var multiplier = (defender.hasAbility('Dry Skin', 'Flame Body', 'Magma Armor', 'Water Absorb') ? 2 : 1) *
                 (field.defenderSide.isDiving ? 4 : 1);
-            damage -= Math.floor(defender.maxHP() * effectiveness_5 * multiplier / 8);
+            damage -= Math.floor(defender.maxHP() * effectiveness * multiplier / 8);
             texts.push('Murkwater field damage');
         }
         if (defender.hasAbility('Poison Heal') ||
@@ -594,9 +641,9 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
     }
     if (field.hasTerrain('Underwater')) {
         var water_1 = gen.types.get((0, util_1.toID)('Water')).effectiveness;
-        var effectiveness_6 = defender.types.reduce(function (v, t) { return v * water_1[t]; }, 1);
-        if (effectiveness_6 > 1 && !defender.hasAbility('Dry Skin', 'Magic Guard', 'Storm Drain', 'Swift Swim')) {
-            damage -= Math.floor(defender.maxHP() * effectiveness_6 * (defender.hasAbility('Flame Body', 'Magma Armor') ? 2 : 1) / 8);
+        var effectiveness = defender.types.reduce(function (v, t) { return v * water_1[t]; }, 1);
+        if (effectiveness > 1 && !defender.hasAbility('Dry Skin', 'Magic Guard', 'Storm Drain', 'Swift Swim')) {
+            damage -= Math.floor(defender.maxHP() * effectiveness * (defender.hasAbility('Flame Body', 'Magma Armor') ? 2 : 1) / 8);
             texts.push('Underwater field damage');
         }
         if (defender.hasAbility('Dry Skin', 'Water Absorb')) {
@@ -613,6 +660,10 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
             damage -= Math.floor(defender.maxHP() / (field.defenderSide.isTrapped || TRAPPING.includes(move.name) ? 8 : 16));
             texts.push('Swamp sleep damage');
         }
+    }
+    if ((field.hasTerrain('Rainbow') || field.overlay === 'Rainbow') && (defender.hasStatus('slp') || defender.hasAbility('Comatose'))) {
+        damage += Math.floor(defender.maxHP() / 16);
+        texts.push('Rainbow sleep recovery');
     }
     if ((field.hasTerrain('Electric') || field.overlay === 'Electric') && defender.hasAbility('Volt Absorb')) {
         damage += Math.floor(defender.maxHP() / 16);
@@ -737,8 +788,13 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         }
     }
     if (field.attackerSide.isSeeded && !eruption && !attacker.hasAbility('Magic Guard')) {
-        if (defender.hasAbility('Liquid Ooze')) {
-            if (field.hasTerrain('Wasteland', 'Murkwater', 'Corrupted Cave')) {
+        if (attacker.hasAbility('Liquid Ooze')) {
+            if (defender.hasAbility('Magic Guard')) { }
+            else if (field.hasTerrain('Wasteland')) {
+                damage -= Math.floor(attacker.maxHP() / 4) * 2;
+                texts.push('Liquid Ooze damage');
+            }
+            else if (field.hasTerrain('Murkwater', 'Corrupted Cave')) {
                 damage -= (Math.floor(attacker.maxHP() / 4));
                 texts.push(damage + ' Liquid Ooze damage in' + field.terrain);
             }
@@ -748,8 +804,8 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
             }
         }
         else if (field.hasTerrain('Wasteland')) {
-            damage += Math.floor(defender.maxHP() / 4);
-            texts.push(damage + ' boosted Leech Seed recovery in Waterland');
+            damage += Math.floor(attacker.maxHP() / 4);
+            texts.push('boosted Leech Seed recovery in Wasteland');
         }
         else {
             damage += Math.floor(Math.floor(attacker.maxHP() / (gen.num >= 2 ? 8 : 16)) * (field.hasTerrain('Grassy') ? 1.3 : 1));
@@ -766,9 +822,13 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
             texts.push('Grassy Terrain recovery');
         }
     }
+    if (field.hasTerrain('Wasteland') && (0, util_2.isGrounded)(defender, field) && defender.hasAbility('Poison Heal') && !defender.hasStatus('psn', 'tox')) {
+        damage += Math.floor(defender.maxHP() / 8);
+        texts.push('Poison Heal recovery');
+    }
     if (defender.hasStatus('psn') && !(field.hasTerrain('Corrosive') && (0, util_2.isGrounded)(defender, field) && defender.hasAbility('Poison Heal'))) {
         if (defender.hasAbility('Poison Heal')) {
-            if (field.hasTerrain('Corrosive') || (field.hasTerrain('Wasteland') && (0, util_2.isGrounded)(defender, field))) {
+            if (field.hasTerrain('Corrosive')) {
                 damage += Math.floor(defender.maxHP() / 4);
             }
             else {
@@ -798,7 +858,7 @@ function getEndOfTurn(gen, attacker, defender, move, field) {
         }
     }
     else if ((defender.hasStatus('slp') || defender.hasAbility('Comatose')) &&
-        attacker.hasAbility('Bad Dreams') &&
+        attacker.hasAbility('Bad Dreams') && !field.hasTerrain('Rainbow') && field.overlay !== 'Rainbow' &&
         !defender.hasAbility('Magic Guard')) {
         damage -= Math.floor(defender.maxHP() / (field.hasTerrain('Infernal') ? 4 : 8));
         texts.push('Bad Dreams');
@@ -1137,6 +1197,10 @@ function buildDescription(description, attacker, defender) {
     if (description.isFlowerGiftDefender) {
         output += ' with an ally\'s Flower Gift';
     }
+    if (description.isFieldTransition)
+        output += ' with field transition';
+    if (description.isShelter)
+        output += ' through Shelter';
     if (description.isFriendGuard) {
         output += ' with an ally\'s Friend Guard';
     }

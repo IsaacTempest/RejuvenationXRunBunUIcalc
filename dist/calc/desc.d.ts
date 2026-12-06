@@ -27,6 +27,8 @@ export interface RawDesc {
     isFlowerGiftAttacker?: boolean;
     isFlowerGiftDefender?: boolean;
     isFriendGuard?: boolean;
+    isShelter?: boolean;
+    isFieldTransition?: boolean;
     isHelpingHand?: boolean;
     isCritical?: boolean;
     isLightScreen?: boolean;
@@ -66,6 +68,14 @@ export declare function getKOChance(gen: Generation, attacker: Pokemon, defender
     chance?: undefined;
 };
 export declare function getHazards(gen: Generation, defender: Pokemon, defenderSide: Side, field: Field): {
+    damage: number;
+    texts: string[];
+};
+export declare function getCaveCollapse(defender: Pokemon, field: Field): {
+    damage: number;
+    texts: string[];
+};
+export declare function getWastelandHazards(gen: Generation, defender: Pokemon, field: Field): {
     damage: number;
     texts: string[];
 };
