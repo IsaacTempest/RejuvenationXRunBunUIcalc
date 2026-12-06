@@ -38,14 +38,18 @@ export namespace State {
 
   export interface Field {
     concertHype?: number;
+    feverPitchVolume?: number;
     gameType: I.GameType;
     weather?: I.Weather;
     terrain?: I.Terrain;
-    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
+    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic' | 'Rainbow';
     highStrikerRoll?: number;
+    rainbowType?: I.TypeName;
     isMagicRoom?: boolean;
     isWonderRoom?: boolean;
+    isTargetingAlly?: boolean;
     isGravity?: boolean;
+    isCaveCollapse?: boolean;
     isAuraBreak?: boolean;
     isFairyAura?: boolean;
     isDarkAura?: boolean;
@@ -58,6 +62,7 @@ export namespace State {
   }
 
   export interface Side {
+    isConcertWakeUp?: boolean;
     beatUpParty?: number[];
     spikes?: number;
     steelsurge?: boolean;
@@ -75,6 +80,8 @@ export namespace State {
     isHelpingHand?: boolean;
     isFlowerGift?: boolean;
     isFriendGuard?: boolean;
+    isMirrorArmor?: boolean;
+    isSteelySpirit?: boolean;
     isPastelVeil?: boolean;
     isDiving?: boolean;
     isVictoryStar?: boolean;
@@ -91,6 +98,9 @@ export namespace State {
     isNightmare?: boolean;
     isEruptionProtected?: boolean;
     isTrapped?: boolean;
+    toxicSpikes?: number;
+    isSemiInvulnerable?: boolean;
+    isEndure?: boolean;
     isAuroraVeil?: boolean;
     isBattery?: boolean;
     isPowerSpot?: boolean;

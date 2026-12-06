@@ -824,6 +824,12 @@
 <label><input id="aquaRingR" type="checkbox" class="calc-trigger" />Right Aqua Ring</label>
 <label><input id="tarShotL" type="checkbox" class="calc-trigger" />Left Tar Shot</label>
 <label><input id="tarShotR" type="checkbox" class="calc-trigger" />Right Tar Shot</label>
+<label><input type="checkbox" id="targetingAlly" class="calc-trigger">Target is an ally (Blessed)</label>
+<label><input type="checkbox" id="steelySpiritL" class="calc-trigger">Left allied Steely Spirit</label>
+<label><input type="checkbox" id="steelySpiritR" class="calc-trigger">Right allied Steely Spirit</label>
+<label><input type="checkbox" id="mirrorArmorL" class="calc-trigger">Left allied Mirror Armor</label>
+<label><input type="checkbox" id="mirrorArmorR" class="calc-trigger">Right allied Mirror Armor</label>
+<label for="rainbowType">Rainbow secondary type</label><select id="rainbowType" class="calc-trigger"><option value="">Choose the current roll</option><option>Normal</option><option>Fire</option><option>Water</option><option>Grass</option><option>Electric</option><option>Ice</option><option>Fighting</option><option>Poison</option><option>Ground</option><option>Flying</option><option>Psychic</option><option>Bug</option><option>Rock</option><option>Ghost</option><option>Dragon</option><option>Dark</option><option>Steel</option><option>Fairy</option></select>
 <label><input id="trappedL" type="checkbox" class="calc-trigger" />Left trapped</label>
                     <label><input id="trappedR" type="checkbox" class="calc-trigger" />Right trapped</label>
 <label><input id="amuletCoinL" type="checkbox" class="calc-trigger" />Left ally Amulet Coin</label>
@@ -839,14 +845,24 @@
 <label>Left turns on field (World of Nightmares)<input id="nightmareTurnsL" type="number" min="1" value="1" class="calc-trigger" /></label>
 <label>Right turns on field (World of Nightmares)<input id="nightmareTurnsR" type="number" min="1" value="1" class="calc-trigger" /></label>
 <label>Concert Hype <select id="concertHype" class="calc-trigger"><option value="0">No Hype</option><option value="1" selected>Low Hype</option><option value="2">Hyped</option><option value="3">Super Hyped</option></select></label>
+<label>Fever Pitch volume <select id="feverPitchVolume" class="calc-trigger"><option value="5">5 (40 BP)</option><option value="6">6 (50 BP)</option><option value="7">7 (65 BP)</option><option value="8" selected>8 (70 BP)</option><option value="9">9 (85 BP)</option><option value="10">10 (100 BP)</option><option value="11">11 (130 BP)</option></select></label>
+<label><input id="concertWakeL" type="checkbox" class="calc-trigger" />Apply left pending Concert wake-up HP loss</label>
+<label><input id="concertWakeR" type="checkbox" class="calc-trigger" />Apply right pending Concert wake-up HP loss</label>
 <label>Left Beat Up eligible party base Attack <input id="beatUpPartyL" class="calc-trigger" placeholder="100, 80, 120" /></label>
 <label>Right Beat Up eligible party base Attack <input id="beatUpPartyR" class="calc-trigger" placeholder="100, 80, 120" /></label>
 <label><input id="flowerVeilL" type="checkbox" class="calc-trigger" />Left ally Flower Veil</label>
 <label><input id="flowerVeilR" type="checkbox" class="calc-trigger" />Right ally Flower Veil</label>
 <label><input id="ingrainL" type="checkbox" class="calc-trigger" />Left Ingrain</label>
 <label><input id="ingrainR" type="checkbox" class="calc-trigger" />Right Ingrain</label>
+<label>Left Toxic Spikes <select id="toxicSpikesL" class="calc-trigger"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+<label><input id="semiInvulnerableL" type="checkbox" class="calc-trigger" />Left semi-invulnerable</label>
+<label>Right Toxic Spikes <select id="toxicSpikesR" class="calc-trigger"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+<label><input id="semiInvulnerableR" type="checkbox" class="calc-trigger" />Right semi-invulnerable</label>
+<label><input id="caveCollapse" type="checkbox" class="calc-trigger" />Cave collapse (second quake)</label>
+<label><input id="endureL" type="checkbox" class="calc-trigger" />Left Endure</label>
+<label><input id="endureR" type="checkbox" class="calc-trigger" />Right Endure</label>
 <label for="fieldOverlay">Terrain overlay</label>
-                    <select id="fieldOverlay" class="calc-trigger"><option value="">None</option><option value="Electric">Electric Terrain</option><option value="Grassy">Grassy Terrain</option><option value="Misty">Misty Terrain</option><option value="Psychic">Psychic Terrain</option></select> <label>High Striker roll <select id="highStrikerRoll" class="calc-trigger"><option value="">All rolls</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select></label>
+                    <select id="fieldOverlay" class="calc-trigger"><option value="">None</option><option value="Electric">Electric Terrain</option><option value="Grassy">Grassy Terrain</option><option value="Misty">Misty Terrain</option><option value="Psychic">Psychic Terrain</option><option value="Rainbow">Rainbow Field</option></select> <label>High Striker roll <select id="highStrikerRoll" class="calc-trigger"><option value="">All rolls</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select></label>
                     <span class="visually-hidden" id="selectTerrainInstruction">Select the current terrain.</span>
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Ashen Beach" id="ashenbeach" /><label class="btn btn-xxxwide btn-left" for="ashenbeach">Beach</label>
 						 		<input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Frozen Dimensional" id="frozendimensional" />
@@ -926,7 +942,7 @@
 						 
                 <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Misty" id="misty" /><label class="btn btn-xxxwide btn-right" for="misty">Misty Terrain</label>
 						 
-                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Mountain" id="mountain" /><label class="btn btn-xxxwide btn-left" for="mountain">Mountain</label>
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Mountain" id="mountain" /><label class="btn btn-xxxwide btn-left" for="mountain" title="Wind boosts stack during Strong Winds; enter seed Attack stages manually">Mountain</label>
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Murkwater" id="murkwater" /><label class="btn btn-xxxwide btn-mid" for="murkwater">Murkwater</label>
 						 
@@ -938,7 +954,7 @@
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Rocky" id="rocky" /><label class="btn btn-xxxwide btn-right" for="rocky">Rocky</label>
 						 
-                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Snowy Mt" id="snowymt" /><label class="btn btn-xxxwide btn-left" for="snowymt">Snowy Mountain</label>
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Snowy Mt" id="snowymt" /><label class="btn btn-xxxwide btn-left" for="snowymt" title="Wind bonuses stack; Ice Scales negates Ice-type weaknesses">Snowy Mountain</label>
 						 
                         <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Starlight" id="starlight" /><label class="btn btn-xxxwide btn-mid" for="starlight">Starlight</label>
 						 

@@ -3,14 +3,18 @@ import {GameType, Weather, Terrain, TypeName} from './data/interface';
 
 export class Field implements State.Field {
   concertHype: number;
+  feverPitchVolume: number;
   gameType: GameType;
   weather?: Weather;
   terrain?: Terrain;
-    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic';
+    overlay?: 'Electric' | 'Grassy' | 'Misty' | 'Psychic' | 'Rainbow';
     highStrikerRoll?: number;
+  rainbowType?: import('./data/interface').TypeName;
   isMagicRoom: boolean;
   isWonderRoom: boolean;
+  isTargetingAlly?: boolean;
   isGravity: boolean;
+  isCaveCollapse: boolean;
   isAuraBreak?: boolean;
   isFairyAura?: boolean;
   isDarkAura?: boolean;
@@ -23,14 +27,18 @@ export class Field implements State.Field {
 
   constructor(field: Partial<State.Field> = {}) {
     this.concertHype = Math.max(0, Math.min(3, field.concertHype ?? 1));
+    this.feverPitchVolume = Math.max(5, Math.min(11, Math.floor(field.feverPitchVolume ?? 8)));
     this.gameType = field.gameType || 'Singles';
     this.terrain = field.terrain;
     this.overlay = field.overlay;
     this.highStrikerRoll = field.highStrikerRoll;
+    this.rainbowType = field.rainbowType;
     this.weather = field.weather;
     this.isMagicRoom = !!field.isMagicRoom;
     this.isWonderRoom = !!field.isWonderRoom;
+    this.isTargetingAlly = !!field.isTargetingAlly;
     this.isGravity = !!field.isGravity;
+    this.isCaveCollapse = !!field.isCaveCollapse;
     this.isAuraBreak = field.isAuraBreak || false;
     this.isFairyAura = field.isFairyAura || false;
     this.isDarkAura = field.isDarkAura || false;
@@ -59,14 +67,18 @@ export class Field implements State.Field {
   clone() {
     return new Field({
       concertHype: this.concertHype,
+      feverPitchVolume: this.feverPitchVolume,
       gameType: this.gameType,
       weather: this.weather,
       terrain: this.terrain,
       overlay: this.overlay,
       highStrikerRoll: this.highStrikerRoll,
+      rainbowType: this.rainbowType,
       isMagicRoom: this.isMagicRoom,
       isWonderRoom: this.isWonderRoom,
       isGravity: this.isGravity,
+      isTargetingAlly: this.isTargetingAlly,
+      isCaveCollapse: this.isCaveCollapse,
       attackerSide: this.attackerSide,
       defenderSide: this.defenderSide,
       isAuraBreak: this.isAuraBreak,
@@ -81,6 +93,7 @@ export class Field implements State.Field {
 }
 
 export class Side implements State.Side {
+  isConcertWakeUp?: boolean;
   beatUpParty?: number[];
   spikes: number;
   steelsurge: boolean;
@@ -98,6 +111,8 @@ export class Side implements State.Side {
   isHelpingHand: boolean;
   isFlowerGift: boolean;
   isFriendGuard: boolean;
+    isMirrorArmor?: boolean;
+    isSteelySpirit?: boolean;
     isPastelVeil?: boolean;
     isDiving?: boolean;
     isVictoryStar?: boolean;
@@ -114,12 +129,16 @@ export class Side implements State.Side {
     isNightmare?: boolean;
     isEruptionProtected?: boolean;
     isTrapped?: boolean;
+    toxicSpikes?: number;
+    isSemiInvulnerable?: boolean;
+    isEndure?: boolean;
   isAuroraVeil: boolean;
   isBattery: boolean;
   isPowerSpot: boolean;
   isSwitching?: 'out' | 'in';
 
   constructor(side: State.Side = {}) {
+    this.isConcertWakeUp = !!side.isConcertWakeUp;
     this.beatUpParty = side.beatUpParty?.slice();
     this.spikes = side.spikes || 0;
     this.steelsurge = !!side.steelsurge;
@@ -137,6 +156,8 @@ export class Side implements State.Side {
     this.isHelpingHand = !!side.isHelpingHand;
     this.isFlowerGift = !!side.isFlowerGift;
     this.isFriendGuard = !!side.isFriendGuard;
+    this.isMirrorArmor = !!side.isMirrorArmor;
+    this.isSteelySpirit = !!side.isSteelySpirit;
     this.isPastelVeil = !!side.isPastelVeil;
     this.isDiving = !!side.isDiving;
     this.isVictoryStar = !!side.isVictoryStar;
@@ -153,6 +174,9 @@ export class Side implements State.Side {
     this.isNightmare = !!side.isNightmare;
     this.isEruptionProtected = !!side.isEruptionProtected;
     this.isTrapped = !!side.isTrapped;
+    this.toxicSpikes = side.toxicSpikes || 0;
+    this.isSemiInvulnerable = !!side.isSemiInvulnerable;
+    this.isEndure = !!side.isEndure;
     this.isAuroraVeil = !!side.isAuroraVeil;
     this.isBattery = !!side.isBattery;
     this.isPowerSpot = !!side.isPowerSpot;
