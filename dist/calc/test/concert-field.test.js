@@ -98,4 +98,17 @@ test('Fever Pitch wakes its user and is blocked by Soundproof', function () {
     expect((0, index_1.calculate)(gen, sleeper, new index_1.Pokemon(gen, 'Mew', { ability: 'Soundproof' }), move, new index_1.Field()).range()).toEqual([0, 0]);
     expect(sleeper.status).toBe('slp');
 });
+test('Super Hype repeat damage starts unboosted and caps at the Metronome maximum', function () {
+    var attack = function (uses, hype, item) {
+        if (hype === void 0) { hype = 3; }
+        if (item === void 0) { item = ''; }
+        return (0, index_1.calculate)(gen, new index_1.Pokemon(gen, 'Mew', { item: item }), p(), new index_1.Move(gen, 'Tackle', { timesUsedWithMetronome: uses }), new index_1.Field({ terrain: 'Concert Venue', concertHype: hype }));
+    };
+    for (var uses = 1; uses <= 5; uses++) {
+        expect(attack(uses).range()[0]).toBeGreaterThan(attack(uses - 1).range()[0]);
+        expect(attack(uses).damage).toEqual(attack(uses, 3, 'Metronome').damage);
+    }
+    expect(attack(5).damage).toEqual(attack(50).damage);
+    expect(attack(0, 1).damage).toEqual(attack(5, 1).damage);
+});
 //# sourceMappingURL=concert-field.test.js.map

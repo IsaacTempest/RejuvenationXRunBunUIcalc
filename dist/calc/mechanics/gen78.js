@@ -4350,7 +4350,7 @@ function calculateFinalModsSMSS(gen, attacker, defender, move, field, desc, isCr
         desc.attackerItem = attacker.item;
     }
     if (field.hasTerrain("Concert Venue") && field.concertHype === 3 && !attacker.hasItem("Metronome") && move.timesUsedWithMetronome >= 1) {
-        finalMods.push(4096 + Math.min(5, Math.floor(move.timesUsedWithMetronome)) * 819);
+        finalMods.push(move.timesUsedWithMetronome >= 5 ? 8192 : 4096 + Math.floor(move.timesUsedWithMetronome) * 819);
     }
     if (move.hasType((0, items_1.getBerryResistType)(defender.item)) &&
         (typeEffectiveness > 1 || move.hasType("Normal")) &&
