@@ -388,6 +388,7 @@ $(".status").bind("keyup change", function () {
 var lockerMove = "";
 // auto-update move details on select
 $(".move-selector").change(function () {
+	$(this).closest(".i-f-move").find(".concert-repeats").val(0);
 	var moveName = $(this).val();
 	var move = moves[moveName] || moves['(No Move)'];
 	var moveGroupObj = $(this).parent();
@@ -974,7 +975,10 @@ function getMoveDetails(moveInfo, species, ability, item, useMax) {
 	var isCrit = moveInfo.find(".move-crit").prop("checked");
 	var hits = +moveInfo.find(".move-hits").val();
 	var timesUsed = +moveInfo.find(".stat-drops").val();
-	var timesUsedWithMetronome = moveInfo.find(".metronome").is(':visible') ? +moveInfo.find(".metronome").val() : 1;
+	var timesUsedWithMetronome = moveInfo.find(".metronome").is(':visible') ? +moveInfo.find(".metronome").val() : 0;
+	if ($("input:checkbox[name='terrain']:checked").val() === "Concert Venue 3") {
+		timesUsedWithMetronome = Math.max(0, Math.floor(Number(moveInfo.find(".concert-repeats").val()) || 0));
+	}
 	var overrides = {
 		basePower: +moveInfo.find(".move-bp").val(),
 		type: moveInfo.find(".move-type").val()
@@ -1337,6 +1341,10 @@ function isPokeInfoGrounded(pokeInfo) {
 			pokeInfo.find(".ability").val() !== "Levitate" &&
 		pokeInfo.find(".item").val() !== "Air Balloon"
 	);
+}
+
+function updateConcertRepeatControls() {
+	$(".concert-repeat-control").toggle($("input:checkbox[name='terrain']:checked").val() === "Concert Venue 3");
 }
 
 function getTerrainEffects() {
@@ -2168,4 +2176,9 @@ $("#mainResult").click(function () {
 			document.getElementById('tooltipText').style.visibility = 'hidden';
 		}, 2000);
 	});
+});
+
+$(function () {
+	$(".terrain-trigger").on("change keyup", updateConcertRepeatControls);
+	updateConcertRepeatControls();
 });

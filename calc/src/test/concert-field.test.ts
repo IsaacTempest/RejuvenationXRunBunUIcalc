@@ -53,3 +53,15 @@ test('Fever Pitch wakes its user and is blocked by Soundproof', () => {
  expect(calculate(gen, sleeper, new Pokemon(gen,'Mew',{ability:'Soundproof'}), move, new Field()).range()).toEqual([0,0]);
  expect(sleeper.status).toBe('slp');
 });
+
+test('Super Hype repeat damage starts unboosted and caps at the Metronome maximum', () => {
+ const attack = (uses: number, hype = 3, item = '') => calculate(gen,
+  new Pokemon(gen, 'Mew', {item}), p(), new Move(gen, 'Tackle', {timesUsedWithMetronome: uses}),
+  new Field({terrain:'Concert Venue', concertHype:hype}));
+ for (let uses = 1; uses <= 5; uses++) {
+  expect(attack(uses).range()[0]).toBeGreaterThan(attack(uses - 1).range()[0]);
+  expect(attack(uses).damage).toEqual(attack(uses, 3, 'Metronome').damage);
+ }
+ expect(attack(5).damage).toEqual(attack(50).damage);
+ expect(attack(0, 1).damage).toEqual(attack(5, 1).damage);
+});
