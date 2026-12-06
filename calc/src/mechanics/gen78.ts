@@ -63,6 +63,24 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ): Result {
+  if (field.hasTerrain("Deep Earth")) {
+    field.isGravity = true;
+    if (move.named("Nature Power")) move = new Move(gen, "Gravity", {isCrit: move.isCrit});
+    if (move.named("Gravity")) { move.category = "Physical"; move.type = "Psychic"; move.target = "allAdjacentFoes"; }
+    if (move.named("Topsy-Turvy")) { move.category = "Physical"; move.type = "Ground"; move.target = "allAdjacent"; move.bp = 1; }
+    if (move.named("Core Enforcer")) move.priority = -1;
+    if (move.named("Wring Out")) move.category = "Physical";
+    for (const pokemon of [attacker, defender]) {
+      const boost = (stat: StatID, n: number) => { pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + n * (pokemon.hasAbility("Contrary") ? -1 : pokemon.hasAbility("Simple") ? 2 : 1))); };
+      if (pokemon.hasAbility("Mimicry") && !field.overlay) pokemon.types = ["Ground"];
+      if (pokemon.hasAbility("Heavy Metal")) { boost("def", 1); boost("spe", -1); }
+      if (pokemon.hasAbility("Light Metal")) boost("spe", 1);
+      if (pokemon.hasAbility("Slow Start")) { boost("atk", 1); boost("def", 1); boost("spd", 1); boost("spe", -6); }
+      if (pokemon.hasItem("Iron Ball")) boost("spe", -2);
+      if (pokemon.hasItem("Magnet")) { boost("spa", 1); boost("spe", -1); }
+      if (pokemon.hasItem("Telluric Seed")) boost("def", 1);
+    }
+  }
   if (field.hasTerrain("Dragon's Den")) {
     if (field.hasWeather("Hail", "Snow")) field.weather = undefined;
     field.overlay = undefined;
@@ -374,6 +392,7 @@ export function calculateSMSSSV(
     isWonderRoom: field.isWonderRoom,
   };
   var result = new Result(gen, attacker, defender, move, field, 0, desc);
+  if (field.hasTerrain("Deep Earth") && move.named("Fly", "Bounce", "Sky Drop", "Flying Press", "Jump Kick", "High Jump Kick")) return concertRoll(result);
   if (move.category === "Status" && !move.named("Nature Power")) {
     return concertRoll(result);
   }
@@ -633,6 +652,7 @@ export function calculateSMSSSV(
     else if (field.hasTerrain("Dimensional")) type = "Dark";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
+    else if (field.hasTerrain("Deep Earth")) type = "Ground";
     else if (field.hasTerrain("City")) type = "Normal";
     else if (field.hasTerrain("Back Alley")) type = "Steel";
     else if (field.hasTerrain("Glitch")) type = "???";
@@ -804,6 +824,9 @@ export function calculateSMSSSV(
         typeEffectiveness *= iceEffectiveness;
         desc.terrain = field.terrain;
       }
+      break;
+    case "Deep Earth":
+      if (move.hasType("Ground") && defender.hasType("Ground")) typeEffectiveness *= 0.5;
       break;
     case "City":
       if (move.named("First Impression")) {
@@ -1355,6 +1378,8 @@ export function calculateSMSSSV(
       defender.hasAbility("Soundproof")) ||
     (move.priority > 0 &&
       defender.hasAbility("Queenly Majesty", "Dazzling", "Armor Tail")) ||
+    (move.hasType("Ground") && field.hasTerrain("Deep Earth") && !move.named("Thousand Arrows") && !defender.hasItem("Iron Ball") &&
+      defender.hasAbility("Contrary", "Gravity Control", "Magnet Pull", "Oblivious", "Unaware")) ||
     (move.hasType("Ground") && defender.hasAbility("Earth Eater"))
   ) {
     desc.defenderAbility = defender.ability;
@@ -1408,7 +1433,12 @@ export function calculateSMSSSV(
     result.damage = lostHP;
     return concertRoll(result);
   }
-  var fixedDamage = field.hasTerrain("Haunted") && move.named("Night Shade") ? Math.floor(attacker.level * 1.5) : field.hasTerrain("Frozen Dimensional", "Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
+  if (field.hasTerrain("Deep Earth") && move.named("Gravity", "Psywave")) {
+    result.damage = move.named("Gravity") ? Math.floor(defender.curHP() / 2) :
+      Array.from({length: 16}, (_, i) => attacker.level + Math.floor(attacker.level * i / 15));
+    return concertRoll(result);
+  }
+  var fixedDamage = field.hasTerrain("Deep Earth") && move.named("Seismic Toss") ? Math.floor(attacker.level * 1.5) : field.hasTerrain("Haunted") && move.named("Night Shade") ? Math.floor(attacker.level * 1.5) : field.hasTerrain("Frozen Dimensional", "Dimensional") && move.named("Dragon Rage") ? 140 : handleFixedDamageMoves(attacker, move);
   if (fixedDamage) {
     if (attacker.hasAbility("Parental Bond")) {
       result.damage = [fixedDamage, fixedDamage];
@@ -2112,8 +2142,9 @@ function calculateBasePowerSMSS(
       basePower = Math.min(200, 60 + 20 * countBoosts(gen, defender.boosts));
       desc.moveBP = basePower;
       break;
+    case "Topsy-Turvy":
     case "Low Kick":
-      var we = defender.weightkg * getWeightFactor(defender);
+      var we = defender.weightkg * getWeightFactor(defender) * (field.hasTerrain("Deep Earth") ? (defender.hasItem("Telluric Seed") ? 4 : 2) : 1);
       basePower =
         we >= 200
           ? 120
@@ -2129,7 +2160,7 @@ function calculateBasePowerSMSS(
       desc.moveBP = basePower;
       break;
     case "Grass Knot":
-      var w = defender.weightkg * getWeightFactor(defender);
+      var w = defender.weightkg * getWeightFactor(defender) * (field.hasTerrain("Deep Earth") ? (defender.hasItem("Telluric Seed") ? 4 : 2) : 1);
       basePower =
         w >= 200
           ? 120
@@ -2158,6 +2189,7 @@ function calculateBasePowerSMSS(
       var wr =
         (attacker.weightkg * getWeightFactor(attacker)) /
         (defender.weightkg * getWeightFactor(defender));
+      if (field.hasTerrain("Deep Earth")) wr *= 2 * (attacker.hasItem("Telluric Seed") ? 2 : 1) / (defender.hasItem("Telluric Seed") ? 2 : 1);
       basePower =
         wr >= 5 ? 120 : wr >= 4 ? 100 : wr >= 3 ? 80 : wr >= 2 ? 60 : 40;
       desc.moveBP = basePower;
@@ -3884,7 +3916,7 @@ function calculateBasePowerSMSS(
     }
     // UI: Deep Earth | Internal: Deep Earth
     case "Deep Earth": {
-      if (move.named("Crush Grip")) {
+      if (move.named("Crush Grip", "Wring Out")) {
         basePower = 120;
       } else if (move.named("Gyro Ball")) {
         basePower = 150;
@@ -3911,7 +3943,7 @@ function calculateBasePowerSMSS(
 
       if (move.named(
         "Core Enforcer", "Crush Grip", "Land's Wrath",
-        "Precipice Blades", "Tectonic Rage", "Magnet Bomb", "Smack Down"
+        "Precipice Blades", "Tectonic Rage", "Magnet Bomb", "Smack Down", "Thousand Arrows", "Thousand Waves"
       )) {
         basePower *= 2;
       } else if (move.named(
@@ -3920,7 +3952,7 @@ function calculateBasePowerSMSS(
         "Icicle Crash", "Steamroller", "Stomp", "Circle Throw",
         "Storm Throw", "Submission", "Vital Throw", "Crabhammer",
         "Hammer Arm", "Ice Hammer", "Low Kick", "Grass Knot",
-        "Spacial Rend", "Thousand Arrows", "Thousand Waves"
+        "Spacial Rend"
       )) {
         basePower *= 1.5;
       }
@@ -4123,7 +4155,7 @@ function calculateBPModsSMSS(
     desc.isBattery = true;
   }
   if (field.attackerSide.isPowerSpot) {
-    bpMods.push(field.hasTerrain("Psychic", "Haunted", "Bewitched Woods", "Deux Finalis") ? 6144 : 5325);
+    bpMods.push(field.hasTerrain("Psychic", "Haunted", "Bewitched Woods", "Deux Finalis", "Deep Earth") ? 6144 : 5325);
     desc.isPowerSpot = true;
   }
   if (
@@ -4308,7 +4340,7 @@ function calculateAtModsSMSS(
 ): number[] {
   var atMods = [];
   if (
-    (attacker.hasAbility("Slow Start") &&
+    (attacker.hasAbility("Slow Start") && !field.hasTerrain("Deep Earth") &&
       attacker.abilityOn &&
       (move.category === "Physical" ||
         (move.category === "Special" && move.isZ))) ||
