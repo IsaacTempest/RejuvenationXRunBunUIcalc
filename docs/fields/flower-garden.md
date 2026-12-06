@@ -15,4 +15,4 @@ apparently copied from stage 4; this implementation follows the canonical URL.
 
 Select the stage after any field growth/shrink event; the calculator does not
 advance a battle. Use stat controls for Growth/Flower Shield etc. Shared
-Shelter and field-transition bonus state are integrated separately by the parent.
+Use the explicit active Shelter type selector for Shelter. Enable the shared transition control on the hit that changes the base field; turn history is not simulated.

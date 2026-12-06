@@ -1033,6 +1033,8 @@ function createField() {
 			nightmareTurns: Number($(i === 0 ? "#nightmareTurnsL" : "#nightmareTurnsR").val()) || 1,
             isAmuletCoin: $(i === 0 ? "#amuletCoinL" : "#amuletCoinR").prop("checked"),
             isVictoryStar: $(i === 0 ? "#victoryStarL" : "#victoryStarR").prop("checked"),
+            shelterType: $(i === 0 ? "#shelterTypeL" : "#shelterTypeR").val() || undefined,
+            isRockySubstitute: $(i === 0 ? "#rockySubstituteL" : "#rockySubstituteR").prop("checked"),
             fieldType: $(i === 0 ? "#fieldTypeL" : "#fieldTypeR").val() || undefined,
 			isEndure: $(i === 0 ? "#endureL" : "#endureR").prop("checked"),
             toxicSpikes: Number($(i === 0 ? "#toxicSpikesL" : "#toxicSpikesR").val()) || 0,
@@ -1056,6 +1058,7 @@ function createField() {
 		});
 	};
 	return new calc.Field({
+		isFieldTransition: $("#fieldTransition").prop("checked"),
 		concertHype: Number($("#concertHype").val()),
 		feverPitchVolume: Number($("#feverPitchVolume").val()),
 		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, rainbowType: $("#rainbowType").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,

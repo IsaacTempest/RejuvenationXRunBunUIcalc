@@ -1353,7 +1353,7 @@ export function calculateSMSSSV(
       defender.hasAbility("Levitate")) ||
     (move.flags.bullet &&
       (defender.hasAbility("Bulletproof") ||
-        (defender.boosts.def > 0 && field.hasTerrain("Rocky") && !attacker.hasAbility("Hotshot")))) ||
+        ((defender.boosts.def > 0 || field.defenderSide.isRockySubstitute) && field.hasTerrain("Rocky") && !attacker.hasAbility("Hotshot")))) ||
     (move.flags.sound &&
       !move.named("Clangorous Soul") &&
       defender.hasAbility("Soundproof")) ||
@@ -2320,7 +2320,7 @@ function calculateBasePowerSMSS(
         basePower *= 1.5;
       } else if (move.named(
         "Aura Sphere", "Focus Blast", "Focus Punch",
-        "Stored Power", "Zen Headbutt", "Splintered Stormshards"
+        "Stored Power", "Zen Headbutt"
       )) {
         basePower *= 1.3;
       }
@@ -2354,9 +2354,7 @@ function calculateBasePowerSMSS(
       )) {
         basePower *= 1.5;
       }
-      if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
-      }
+
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -2364,32 +2362,11 @@ function calculateBasePowerSMSS(
     //"Burning":  (UI: Volcanic)
     case "Burning":
       if (move.named("Clear Smog", "Smog")) {
-        basePower *= 2;} 
+        basePower *= 2;}
       else if (move.named("Rock Slide", "Smack Down", "Thousand Arrows", "Infernal Parade" )) {
         basePower *= 1.5;
         }
-      else if (
-        move.named(
-          "Gust",
-          "Hurricane",
-          "Muddy Water",
-          "Razor Wind",
-          "Sand Tomb",
-          "Sludge Wave",
-          "Sparkling Aria",
-          "Surf",
-          "Twister",
-          "Water Pledge",
-          "Water Spout",
-          "Continental Crush",
-          "Hydro Vortex",
-          "Oceanic Operetta",
-          "Supersonic Skystrike"
-        )
-      ) {
-        basePower *= 1.3;
-      }
-      if (move.hasType("Fire") && isGrounded(attacker, field)) {
+      else if (move.hasType("Fire") && isGrounded(attacker, field)) {
         basePower *= 1.5;
       }
       if (
@@ -2407,10 +2384,6 @@ function calculateBasePowerSMSS(
         basePower *= 0;
       } else if (move.named("Rock Tomb", "Nature Power", "Hyper Drill", "Drill Run", "Drum Beating")) {
         basePower *= 1.5;
-      } else if (
-        move.named("Splintered Stormshards", "Diamond Storm", "Power Gem")
-      ) {
-        basePower *= 1.3;
       }
       if (move.hasType("Rock") || move.flags.sound) {
         basePower *= 1.5;
@@ -2463,8 +2436,6 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (move.named("Seed Flare")) {
-        basePower *= 1.3;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
@@ -2482,29 +2453,6 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (
-        move.named(
-          "Bleakwind Storm", "Burning Jealousy",
-          "Eruption",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive",
-          "Explosion",
-          "Self-Destruct",
-          "Gust",
-          "Hurricane",
-          "Razor Wind",
-          "Seed Flare",
-          "Twister",
-          "Supersonic Skystrike"
-        )
-      ) {
-        basePower *= 1.3;
       }
       if (move.hasType("Fire")) {
         basePower *= 1.5;
@@ -2558,8 +2506,6 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
       }
       if (
         (move.hasType("Water") && isGrounded(attacker, field) && !move.named("Hydro Steam", "Scald", "Steam Eruption")) ||
@@ -2600,8 +2546,6 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (move.named("Tectonic Rage")) {
-        basePower *= 1.3;
       }
       if (isGrounded(attacker, field) && move.hasType("Electric")) {
         basePower *= 1.5;
@@ -2623,20 +2567,6 @@ function calculateBasePowerSMSS(
         basePower *= 2;
       } else if (move.named("Spin Out", "Steamroller", "Super U.M.D. Move", "Techno Blast")) {
         basePower *= 1.5;
-      } else if (
-        move.named(
-          "Aura Wheel", "Overdrive", "Gigavolt Havoc",
-          "Bulldoze",
-          "Discharge",
-          "Earthquake",
-          "Explosion",
-          "Magnitude",
-          "Self-Destruct",
-          "Light That Burns the Sky",
-          "Tectonic Rage"
-        )
-      ) {
-        basePower *= 1.3;
       }
       if (move.hasType("Electric")) {
         basePower *= 1.2;
@@ -2662,29 +2592,7 @@ function calculateBasePowerSMSS(
     case "Flower Garden 3":
     case "Flower Garden 4":
     case "Flower Garden 5":
-      if (
-        field.hasTerrain(
-          "Flower Garden 3",
-          "Flower Garden 4",
-          "Flower Garden 5"
-        ) &&
-        !field.hasWeather("Rain", "Heavy Rain") &&
-        move.named(
-          "Eruption",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive"
-        )
-      ) {
-        basePower *= 1.3;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
-      } else if (move.named("Cut") && !field.hasTerrain("Flower Garden 1")) {
+      if (move.named("Cut") && !field.hasTerrain("Flower Garden 1")) {
         basePower *= 1.5;
       } else if (
         move.named(
@@ -2743,8 +2651,6 @@ function calculateBasePowerSMSS(
     case "Glitch":
       if (move.hasType("Psychic")) {
         basePower *= 1.2;
-      } else if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
@@ -2764,7 +2670,7 @@ function calculateBasePowerSMSS(
       if (isGrounded(defender, field) && move.hasType("Fire")) {
         basePower *= 1.5;
       }
-      if (move.named("Sludge Wave", "Acid Downpour")) basePower *= 1.3;
+
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -2817,21 +2723,6 @@ function calculateBasePowerSMSS(
     case "Icy":
       if (move.named("Hydro Steam", "Scald", "Steam Eruption")) {
         basePower *= 0.5;
-      } else if (
-        move.named(
-          "Burning Jealousy", "Magma Drift", "Raging Fury",
-          "Eruption",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive"
-        )
-      ) {
-        basePower *= 1.3;
       }
       if (move.named("Bitter Malice", "Chilling Water")) basePower *= 1.5;
       if (move.hasType("Ice")) {
@@ -2844,9 +2735,7 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Inverse":
-      if (move.named("Splintered Stormshards")) {
-        basePower *= 1.3;
-      }
+
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -2869,20 +2758,6 @@ function calculateBasePowerSMSS(
         )
       ) {
         basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Boomburst",
-          "Bulldoze",
-          "Earthquake",
-          "Explosion",
-          "Hyper Voice",
-          "Magnitude",
-          "Self-Destruct",
-          "Tectonic Rage"
-        )
-      ) {
-        basePower *= 1.3;
       }
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
@@ -2895,8 +2770,7 @@ function calculateBasePowerSMSS(
           "Silver Wind", "Smog", "Springtide Storm", "Steam Eruption", "Strange Steam")) basePower *= 1.5;
       if (move.hasType("Fairy")) basePower *= 1.5;
       if (move.hasType("Dragon")) basePower *= 0.5;
-      if (move.named("Acid Downpour", "Bleakwind Storm", "Gust", "Hurricane", "Razor Wind",
-          "Supersonic Skystrike", "Twister")) basePower *= 1.3;
+
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -2935,15 +2809,6 @@ function calculateBasePowerSMSS(
         field.hasWeather("Strong Winds")
       ) {
         basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Blizzard",
-          "Glaciate",
-          "Subzero Slammer"
-        )
-      ) {
-        basePower *= 1.3;
       }
       if (
         move.hasType("Flying") &&
@@ -2962,7 +2827,7 @@ function calculateBasePowerSMSS(
     case "Murkwater":
       if (move.named("Mud Barrage", "Mud Bomb", "Mud Shot", "Mud-Slap", "Thousand Waves",
           "Acid", "Acid Spray", "Brine", "Smack Down", "Apple Acid")) basePower *= 1.5;
-      if (move.named("Whirlpool", "Blizzard", "Glaciate", "Subzero Slammer")) basePower *= 1.3;
+
       if (move.hasType("Water", "Poison")) basePower *= 1.5;
       else if (move.hasType("Electric")) basePower *= 1.3;
       desc.moveBP = basePower;
@@ -3111,7 +2976,7 @@ function calculateBasePowerSMSS(
       if (move.named("Steel Beam")) basePower *= 1.667;
       if (move.named("Flash Cannon", "Gear Grind", "Gyro Ball", "Magnet Bomb", "Muddy Water", "Surf", "Dazzling Gleam", "Hydro Vortex", "Lumina Crash", "Super U.M.D. Move")) basePower *= 1.5;
       if (move.named("Night Slash", "Dark Pulse", "Night Daze", "Phantom Force", "Shadow Ball", "Shadow Bone", "Shadow Claw", "Shadow Force", "Shadow Punch", "Shadow Sneak")) basePower *= 1.3;
-      if (move.named("Aura Wheel", "Charge Beam", "Discharge", "Overdrive", "Parabolic Charge", "Wild Charge", "Gigavolt Havoc", "Splintered Stormshards") || move.named("Super U.M.D. Move") && move.category === "Special") basePower *= 1.3;
+
       if (move.named("Light That Burns the Sky")) basePower *= 0.5;
       if (move.hasType("Electric")) basePower *= field.overlay === "Electric" ? 2 : Number(field.terrain!.split(" ")[1]);
       desc.moveBP = basePower;
@@ -3157,21 +3022,6 @@ function calculateBasePowerSMSS(
         basePower *= 1.5;
       } else if (move.named("Scald", "Steam Eruption")) {
         basePower *= 0.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Eruption",
-          "Fire Pledge",
-          "Flame Burst",
-          "Heat Wave",
-          "Incinerate",
-          "Lava Plume",
-          "Mind Blown",
-          "Searing Shot",
-          "Inferno Overdrive"
-        )
-      ) {
-        basePower *= 1.3;
       }
       if (
         move.hasType("Flying") &&
@@ -3254,12 +3104,7 @@ function calculateBasePowerSMSS(
       )) {
         basePower *= 0.5;
       }
-      // Immediate field-changing attacks.
-      if (move.named(
-        "Bounce", "Fly", "Blizzard", "Glaciate", "Subzero Slammer"
-      )) {
-        basePower *= 1.3;
-      }
+
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -3279,10 +3124,6 @@ function calculateBasePowerSMSS(
         basePower *= 2;
       } else if (move.named("Water Pulse", "Jet Punch", "Nature Power")) {
         basePower *= 1.5;
-      } else if (
-        move.named("Dive", "Triple Dive", "Bounce", "Fly", "Sky Drop", "Acid Downpour")
-      ) {
-        basePower *= 1.3;
       }
       if (move.hasType("Fire")) {
         basePower *= 0;
@@ -3333,7 +3174,7 @@ function calculateBasePowerSMSS(
       break;
     case "Water":
       if (move.named("Dive", "Whirlpool", "Hydro Vortex", "Muddy Water", "Octazooka", "Origin Pulse", "Surf", "Sludge Wave", "Triple Dive")) basePower *= 1.2;
-      if (move.named("Anchor Shot", "Dive", "Grav Apple", "Triple Dive", "Blizzard", "Glaciate", "Subzero Slammer", "Acid Downpour")) basePower *= 1.3;
+
       if (move.hasType("Ground")) {
         basePower *= 0;
       } else if (
@@ -3347,7 +3188,7 @@ function calculateBasePowerSMSS(
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
-      break;  
+      break;
     case "Frozen Dimensional":
       if(move.hasType("Dark")){
         basePower *= 1.5;
@@ -3757,6 +3598,13 @@ function calculateBasePowerSMSS(
   }
   if (basePower === 0) {
     return 0;
+  }
+  // The caller selects whether this hit actually changes the base field.
+  // Keep this beside intrinsic field boosts, before ability/item BP modifiers.
+  if (field.isFieldTransition && field.terrain && basePower > 0) {
+    basePower *= 1.3;
+    desc.moveBP = basePower;
+    desc.isFieldTransition = true;
   }
   var bpMods = calculateBPModsSMSS(
     gen,
@@ -4723,6 +4571,10 @@ function calculateFinalModsSMSS(
       finalMods.push(2048);
       desc.defenderAbility = defender.ability;
     }
+  }
+  if (field.defenderSide.shelterType === move.type) {
+    finalMods.push(2048);
+    desc.isShelter = true;
   }
   if (field.defenderSide.isFriendGuard) {
     finalMods.push(3072);

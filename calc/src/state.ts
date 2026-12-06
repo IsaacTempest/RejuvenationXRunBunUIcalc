@@ -37,6 +37,7 @@ export namespace State {
   }
 
   export interface Field {
+    isFieldTransition?: boolean;
     concertHype?: number;
     feverPitchVolume?: number;
     gameType: I.GameType;
@@ -88,6 +89,8 @@ export namespace State {
     isAmuletCoin?: boolean;
     nightmareTurns?: number;
     fieldType?: I.TypeName;
+    shelterType?: I.TypeName;
+    isRockySubstitute?: boolean;
     isFlowerVeil?: boolean;
     isIngrain?: boolean;
     isAquaRing?: boolean;

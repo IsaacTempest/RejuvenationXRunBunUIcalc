@@ -4,5 +4,5 @@ Rock boosts and secondary typing, Rock Smash Nature Power, doubled Stealth
 Rock and seed damage, raised-Defense Bulletproof and Hotshot bypass apply.
 Rocky Payload now doubles Rock damage. Removed obsolete Stormshards bonus.
 Miss/flinch collision damage requires an outcome rather than a damage roll;
-Substitute's Bulletproof effect needs shared manual state. Accuracy changes,
+Substitute's Bulletproof effect uses the shared Rocky Substitute checkbox. Accuracy changes,
 Coal Furnace stage progression and seed stages use manual controls.
