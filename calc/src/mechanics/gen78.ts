@@ -63,6 +63,18 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ): Result {
+  if (field.hasTerrain("City")) {
+    if (move.named("Nature Power")) move = new Move(gen, "Smog", {isCrit: move.isCrit});
+    for (const pokemon of [attacker, defender]) {
+      const boost = (stat: StatID) => { pokemon.boosts[stat] = Math.max(-6, Math.min(6, pokemon.boosts[stat] + (pokemon.hasAbility("Contrary") ? -1 : pokemon.hasAbility("Simple") ? 2 : 1))); };
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Normal"];
+      if (pokemon.hasAbility("Big Pecks")) boost("def");
+      if (pokemon.hasAbility("Early Bird") || pokemon.hasItem("Synthetic Seed")) boost("atk");
+      if (pokemon.hasAbility("Pickup", "Rattled")) boost("spe");
+    }
+    if (attacker.hasAbility("Frisk")) defender.boosts.spd = Math.max(-6, defender.boosts.spd - 1);
+    if (defender.hasAbility("Frisk")) attacker.boosts.spd = Math.max(-6, attacker.boosts.spd - 1);
+  }
   if (field.hasTerrain("Back Alley")) {
     if (move.named("Nature Power")) move = new Move(gen, "Beat Up", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) {
@@ -607,6 +619,7 @@ export function calculateSMSSSV(
     else if (field.hasTerrain("Dimensional")) type = "Dark";
     else if (field.hasTerrain("Frozen Dimensional")) type = "Ice";
     else if (field.hasTerrain("Infernal")) type = "Fire";
+    else if (field.hasTerrain("City")) type = "Normal";
     else if (field.hasTerrain("Back Alley")) type = "Steel";
     else if (field.hasTerrain("Glitch")) type = "???";
     else if ((field.terrain || "").startsWith("Short-Circuit")) type = "Electric";
@@ -774,6 +787,12 @@ export function calculateSMSSSV(
 
         typeEffectiveness *= iceEffectiveness;
         desc.terrain = field.terrain;
+      }
+      break;
+    case "City":
+      if (move.named("First Impression")) {
+        const normal = gen.types.get(toID("Normal"))!.effectiveness;
+        typeEffectiveness *= defender.types.reduce((value, t) => value * normal[t]!, 1);
       }
       break;
     case "Back Alley":
@@ -4276,7 +4295,7 @@ function calculateAttackSMSS(
       attackSource.boosts[attackStat as keyof typeof attackSource.boosts];
   }
   if (attacker.hasAbility("Hustle") && move.category === "Physical") {
-    attack = pokeRound(attack * (field.hasTerrain("Back Alley") ? 1.75 : 1.5));
+    attack = pokeRound(attack * (field.hasTerrain("Back Alley", "City") ? 1.75 : 1.5));
     desc.attackerAbility = attacker.ability;
   }
   if (field.hasTerrain("Glitch") && move.category === "Special") attack = glitchSpecial(gen, attackSource, isCritical, true, defender.hasAbility("Unaware"));
