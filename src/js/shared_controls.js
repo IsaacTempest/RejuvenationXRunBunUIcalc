@@ -1011,6 +1011,9 @@ function createField() {
 	var cannonade = [$("#cannonadeL").prop("checked"), $("#cannonadeR").prop("checked")];
 	var volcalith = [$("#volcalithL").prop("checked"), $("#volcalithR").prop("checked")];
 	var terrain = ($("input:checkbox[name='terrain']:checked").val()) ? $("input:checkbox[name='terrain']:checked").val() : "";
+	var concertStage = /^Concert Venue ([0-3])$/.exec(terrain);
+	var concertHype = concertStage ? Number(concertStage[1]) : 1;
+	if (concertStage) terrain = "Concert Venue";
 	var isReflect = [$("#reflectL").prop("checked"), $("#reflectR").prop("checked")];
 	var isLightScreen = [$("#lightScreenL").prop("checked"), $("#lightScreenR").prop("checked")];
 	var isProtected = [$("#protectL").prop("checked"), $("#protectR").prop("checked")];
@@ -1028,27 +1031,6 @@ function createField() {
 
 	var createSide = function (i) {
 		return new calc.Side({
-            isConcertWakeUp: $(i === 0 ? "#concertWakeL" : "#concertWakeR").prop("checked"),
-			isDiving: $(i === 0 ? "#divingL" : "#divingR").prop("checked"),
-			nightmareTurns: Number($(i === 0 ? "#nightmareTurnsL" : "#nightmareTurnsR").val()) || 1,
-            isAmuletCoin: $(i === 0 ? "#amuletCoinL" : "#amuletCoinR").prop("checked"),
-            isVictoryStar: $(i === 0 ? "#victoryStarL" : "#victoryStarR").prop("checked"),
-            shelterType: $(i === 0 ? "#shelterTypeL" : "#shelterTypeR").val() || undefined,
-            isRockySubstitute: $(i === 0 ? "#rockySubstituteL" : "#rockySubstituteR").prop("checked"),
-            fieldType: $(i === 0 ? "#fieldTypeL" : "#fieldTypeR").val() || undefined,
-			isEndure: $(i === 0 ? "#endureL" : "#endureR").prop("checked"),
-            toxicSpikes: Number($(i === 0 ? "#toxicSpikesL" : "#toxicSpikesR").val()) || 0,
-            isSemiInvulnerable: $(i === 0 ? "#semiInvulnerableL" : "#semiInvulnerableR").prop("checked"),
-            isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
-            isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),
-            beatUpParty: String($(i === 0 ? "#beatUpPartyL" : "#beatUpPartyR").val() || "").split(",").map(Number).filter(function(n) { return n > 0; }).slice(0, 6),
-            isFlowerVeil: $(i === 0 ? "#flowerVeilL" : "#flowerVeilR").prop("checked"),
-            isIngrain: $(i === 0 ? "#ingrainL" : "#ingrainR").prop("checked"),
-            isEruptionProtected: $(i === 0 ? "#eruptionGuardL" : "#eruptionGuardR").prop("checked"),
-            isTrapped: $(i === 0 ? "#trappedL" : "#trappedR").prop("checked"),
-            isMirrorArmor: $(i === 0 ? "#mirrorArmorL" : "#mirrorArmorR").prop("checked"),
-            isSteelySpirit: $(i === 0 ? "#steelySpiritL" : "#steelySpiritR").prop("checked"),
-            isPastelVeil: $(i === 0 ? "#pastelVeilL" : "#pastelVeilR").prop("checked"),
             spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],
 			vinelash: vinelash[i], wildfire: wildfire[i], cannonade: cannonade[i], volcalith: volcalith[i],
 			isReflect: isReflect[i], isLightScreen: isLightScreen[i],
@@ -1058,12 +1040,9 @@ function createField() {
 		});
 	};
 	return new calc.Field({
-		isFieldTransition: $("#fieldTransition").prop("checked"),
-		concertHype: Number($("#concertHype").val()),
-		feverPitchVolume: Number($("#feverPitchVolume").val()),
-		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, rainbowType: $("#rainbowType").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,
-		isTargetingAlly: $("#targetingAlly").prop("checked"), isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
-		isCaveCollapse: $("#caveCollapse").prop("checked"),
+		concertHype: concertHype,
+		gameType: gameType, weather: weather, terrain: terrain,
+		isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
 		isBeadsOfRuin: isBeadsOfRuin, isTabletsOfRuin: isTabletsOfRuin,
 		isSwordOfRuin: isSwordOfRuin, isVesselOfRuin: isVesselOfRuin,
 		attackerSide: createSide(0), defenderSide: createSide(1)
