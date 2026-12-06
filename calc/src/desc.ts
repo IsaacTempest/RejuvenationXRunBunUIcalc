@@ -32,6 +32,7 @@ export interface RawDesc {
   isFlowerGiftAttacker?: boolean;
   isFlowerGiftDefender?: boolean;
   isFriendGuard?: boolean;
+  isShelter?: boolean;
   isHelpingHand?: boolean;
   isCritical?: boolean;
   isLightScreen?: boolean;
@@ -1253,6 +1254,7 @@ function buildDescription(description: RawDesc, attacker: Pokemon, defender: Pok
   if (description.isFlowerGiftDefender) {
     output += ' with an ally\'s Flower Gift';
   }
+  if (description.isShelter) output += ' through Shelter';
   if (description.isFriendGuard) {
     output += ' with an ally\'s Friend Guard';
   }

@@ -104,6 +104,8 @@ export class Side implements State.Side {
     isAmuletCoin?: boolean;
     nightmareTurns?: number;
     fieldType?: TypeName;
+    shelterType?: TypeName;
+    isRockySubstitute?: boolean;
     isFlowerVeil?: boolean;
     isIngrain?: boolean;
     isAquaRing?: boolean;
@@ -141,6 +143,8 @@ export class Side implements State.Side {
     this.isAmuletCoin = !!side.isAmuletCoin;
     this.nightmareTurns = Math.max(1, Math.floor(side.nightmareTurns || 1));
     this.fieldType = side.fieldType;
+    this.shelterType = side.shelterType;
+    this.isRockySubstitute = !!side.isRockySubstitute;
     this.isFlowerVeil = !!side.isFlowerVeil;
     this.isIngrain = !!side.isIngrain;
     this.isAquaRing = !!side.isAquaRing;

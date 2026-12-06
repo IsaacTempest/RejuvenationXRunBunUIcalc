@@ -81,6 +81,8 @@ export namespace State {
     isAmuletCoin?: boolean;
     nightmareTurns?: number;
     fieldType?: I.TypeName;
+    shelterType?: I.TypeName;
+    isRockySubstitute?: boolean;
     isFlowerVeil?: boolean;
     isIngrain?: boolean;
     isAquaRing?: boolean;

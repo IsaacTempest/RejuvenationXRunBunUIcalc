@@ -1032,6 +1032,8 @@ function createField() {
 			nightmareTurns: Number($(i === 0 ? "#nightmareTurnsL" : "#nightmareTurnsR").val()) || 1,
             isAmuletCoin: $(i === 0 ? "#amuletCoinL" : "#amuletCoinR").prop("checked"),
             isVictoryStar: $(i === 0 ? "#victoryStarL" : "#victoryStarR").prop("checked"),
+            shelterType: $(i === 0 ? "#shelterTypeL" : "#shelterTypeR").val() || undefined,
+            isRockySubstitute: $(i === 0 ? "#rockySubstituteL" : "#rockySubstituteR").prop("checked"),
             fieldType: $(i === 0 ? "#fieldTypeL" : "#fieldTypeR").val() || undefined,
             isAquaRing: $(i === 0 ? "#aquaRingL" : "#aquaRingR").prop("checked"),
             isTarShot: $(i === 0 ? "#tarShotL" : "#tarShotR").prop("checked"),

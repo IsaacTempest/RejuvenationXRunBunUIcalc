@@ -1298,7 +1298,7 @@ export function calculateSMSSSV(
       defender.hasAbility("Levitate")) ||
     (move.flags.bullet &&
       (defender.hasAbility("Bulletproof") ||
-        (defender.boosts.def > 0 && field.hasTerrain("Rocky") && !attacker.hasAbility("Hotshot")))) ||
+        ((defender.boosts.def > 0 || field.defenderSide.isRockySubstitute) && field.hasTerrain("Rocky") && !attacker.hasAbility("Hotshot")))) ||
     (move.flags.sound &&
       !move.named("Clangorous Soul") &&
       defender.hasAbility("Soundproof")) ||
@@ -4887,6 +4887,10 @@ function calculateFinalModsSMSS(
       finalMods.push(2048);
       desc.defenderAbility = defender.ability;
     }
+  }
+  if (field.defenderSide.shelterType === move.type) {
+    finalMods.push(2048);
+    desc.isShelter = true;
   }
   if (field.defenderSide.isFriendGuard) {
     finalMods.push(3072);
