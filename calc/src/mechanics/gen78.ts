@@ -63,6 +63,17 @@ export function calculateSMSSSV(
   move: Move,
   field: Field
 ): Result {
+  if (field.hasTerrain("Dragon's Den")) {
+    if (field.hasWeather("Hail", "Snow")) field.weather = undefined;
+    field.overlay = undefined;
+    if (move.named("Nature Power")) move = new Move(gen, "Dragon Pulse", {isCrit: move.isCrit});
+    if (move.named("Rock Climb", "Strength")) move.type = "Rock";
+    for (const pokemon of [attacker, defender]) {
+      if (pokemon.hasAbility("Mimicry")) pokemon.types = ["Dragon"];
+      if (pokemon.hasAbility("Magma Armor", "Shell Armor")) pokemon.boosts.def = Math.min(6, pokemon.boosts.def + 1);
+      if (pokemon.hasAbility("Magma Armor")) pokemon.boosts.spd = Math.min(6, pokemon.boosts.spd + 1);
+    }
+  }
   if (field.hasTerrain("City")) {
     if (move.named("Nature Power")) move = new Move(gen, "Smog", {isCrit: move.isCrit});
     for (const pokemon of [attacker, defender]) {
@@ -536,6 +547,7 @@ export function calculateSMSSSV(
   }
   var hasAteAbilityTypeChange = false;
   var isAerilate = false;
+  var isDragonize = false;
   var isPixilate = false;
   var isRefrigerate = false;
   var isGalvanize = false;
@@ -566,6 +578,8 @@ export function calculateSMSSSV(
       } else {
         type = "Water";
       }
+    } else if ((isDragonize = attacker.hasAbility("Dragonize") && normal)) {
+      type = "Dragon";
     } else if ((isPixilate = attacker.hasAbility("Pixilate") && normal)) {
       type = "Fairy";
     } else if ((isRefrigerate = attacker.hasAbility("Refrigerate") && normal)) {
@@ -575,7 +589,7 @@ export function calculateSMSSSV(
     }
     if (
       isGalvanize ||
-      isPixilate ||
+      isPixilate || isDragonize ||
       isRefrigerate ||
       isAerilate ||
       isNormalize
@@ -732,7 +746,7 @@ export function calculateSMSSSV(
   }
   if (
     field.hasTerrain("Dragon's Den") &&
-    defender.hasAbility("Multiscale") &&
+    defender.hasAbility("Multiscale") && defender.hasType("Dragon") &&
     gen.types.get(toID(move.type))!.effectiveness["Dragon"]! > 1
   ) {
     typeEffectiveness /= 2;
@@ -746,6 +760,8 @@ export function calculateSMSSSV(
     typeEffectiveness /= 2;
     desc.terrain = field.terrain;
   }
+  if (field.hasTerrain("Dragon's Den") && defender.hasAbility("Good as Gold") && defender.hasType("Steel") &&
+      gen.types.get(toID(move.type))!.effectiveness["Steel"]! > 1) typeEffectiveness /= 2;
   var moveType =
     gen.types.get(toID(move.type))!.effectiveness[defender.types[0]]! *
     (defender.types[1]
@@ -826,9 +842,7 @@ export function calculateSMSSSV(
       } else if (
         move.named(
           "Smack Down",
-          "Thousand Arrows",
-          "Continental Crush",
-          "Tectonic Rage"
+          "Thousand Arrows", "Earthquake", "Rock Climb", "Strength"
         ) &&
         field.hasTerrain("Dragon's Den")
       ) {
@@ -2616,36 +2630,12 @@ function calculateBasePowerSMSS(
       desc.moveType = move.type;
       break;
     case "Dragon's Den":
-      if (
-        move.named(
-          "Smack Down",
-          "Thousand Arrows",
-          "Continental Crush",
-          "Tectonic Rage",
-          "Dragon Ascent",
-          "Pay Day"
-        )
-      ) {
-        basePower *= 2;
-      } else if (move.named("Lava Plume", "Magma Storm", "Mega Kick")) {
-        basePower *= 1.5;
-      } else if (
-        move.named(
-          "Splintered Stormshards",
-          "Glaciate",
-          "Hydro Vortex",
-          "Oceanic Operetta",
-          "Subzero Slammer"
-        )
-      ) {
-        basePower *= 1.3;
-      }
-      if (move.hasType("Dragon", "Fire")) {
-        basePower *= 1.5;
-      }
-      if (move.hasType("Water", "Ice")) {
-        basePower *= 0.5;
-      }
+      if (move.named("Smack Down", "Thousand Arrows", "Dragon Ascent", "Luster Purge", "Mist Ball")) basePower *= 2;
+      else if (move.named("Pay Day", "Make It Rain", "Rock Climb", "Strength", "Diamond Storm", "Matrix Shot", "Power Gem",
+        "Earth Power", "Lava Plume", "Magma Drift", "Magma Storm", "Shell Trap", "Tera Starstorm", "Mega Kick", "Stomping Tantrum")) basePower *= 1.5;
+      if (move.hasType("Dragon", "Fire")) basePower *= 1.5;
+      if (move.hasType("Rock")) basePower *= 1.3;
+      if (move.hasType("Water", "Ice")) basePower *= 0.5;
       desc.moveBP = basePower;
       desc.terrain = field.terrain;
       desc.moveType = move.type;
@@ -4166,6 +4156,8 @@ function calculateBPModsSMSS(
       } else {
         bpMods.push(4915);
       }
+    } else if (attacker.hasAbility("Dragonize")) {
+      bpMods.push(field.hasTerrain("Dragon's Den") ? 6144 : 4915);
     } else if (attacker.hasAbility("Pixilate")) {
       if (field.hasTerrain("Misty")) {
         bpMods.push(6144);
@@ -4462,7 +4454,8 @@ function calculateAtModsSMSS(
     (attacker.hasAbility("Rocky Payload") && move.hasType("Rock")) ||
     (attacker.hasAbility("Sharpness") && move.flags.slicing)
   ) {
-    atMods.push(attacker.hasAbility("Rocky Payload") && field.hasTerrain("Rocky", "Superheated") ? 8192 : 6144);
+    atMods.push((attacker.hasAbility("Rocky Payload") && field.hasTerrain("Rocky", "Superheated")) ||
+      (attacker.hasAbility("Dragon's Maw") && field.hasTerrain("Dragon's Den")) ? 8192 : 6144);
     desc.attackerAbility = attacker.ability;
   } else if (attacker.hasAbility("Steelworker") && move.hasType("Steel")) {
     if (field.hasTerrain("Factory")) {
