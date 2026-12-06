@@ -37,6 +37,7 @@ export namespace State {
   }
 
   export interface Field {
+    isFieldTransition?: boolean;
     concertHype?: number;
     feverPitchVolume?: number;
     gameType: I.GameType;

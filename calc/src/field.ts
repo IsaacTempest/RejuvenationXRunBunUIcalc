@@ -2,6 +2,7 @@ import {State} from './state';
 import {GameType, Weather, Terrain, TypeName} from './data/interface';
 
 export class Field implements State.Field {
+  isFieldTransition: boolean;
   concertHype: number;
   feverPitchVolume: number;
   gameType: GameType;
@@ -26,6 +27,7 @@ export class Field implements State.Field {
   defenderSide: Side;
 
   constructor(field: Partial<State.Field> = {}) {
+    this.isFieldTransition = !!field.isFieldTransition;
     this.concertHype = Math.max(0, Math.min(3, field.concertHype ?? 1));
     this.feverPitchVolume = Math.max(5, Math.min(11, Math.floor(field.feverPitchVolume ?? 8)));
     this.gameType = field.gameType || 'Singles';
@@ -66,6 +68,7 @@ export class Field implements State.Field {
 
   clone() {
     return new Field({
+      isFieldTransition: this.isFieldTransition,
       concertHype: this.concertHype,
       feverPitchVolume: this.feverPitchVolume,
       gameType: this.gameType,

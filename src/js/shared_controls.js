@@ -1058,6 +1058,7 @@ function createField() {
 		});
 	};
 	return new calc.Field({
+		isFieldTransition: $("#fieldTransition").prop("checked"),
 		concertHype: Number($("#concertHype").val()),
 		feverPitchVolume: Number($("#feverPitchVolume").val()),
 		gameType: gameType, weather: weather, terrain: terrain, overlay: $("#fieldOverlay").val() || undefined, rainbowType: $("#rainbowType").val() || undefined, highStrikerRoll: Number($("#highStrikerRoll").val()) || undefined,
