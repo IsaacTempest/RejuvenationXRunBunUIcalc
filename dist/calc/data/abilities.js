@@ -361,6 +361,8 @@ var SV = SS.concat([
     'Wind Rider',
     'Zero to Hero',
     'World of Nightmares',
+    'Dragonize',
+    'Gravity Control',
 ]);
 exports.ABILITIES = [[], RBY, GSC, ADV, DPP, BW, XY, SM, SS, SV];
 var Abilities = (function () {

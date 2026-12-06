@@ -1,4 +1,10 @@
 # Concert Venue
-Source: https://rejuvenation.wiki.gg/wiki/Concert_Venue (indexed wiki checked 2026-12-01).
-Hype is explicitly selected (No/Low/Hyped/Super), preserved by clone. Implements sound/named move boosts, extreme damage rolls, standard listed variable-power extrema, 80 BP Technician threshold, entry boosts, Normal Mimicry/Terrain Pulse, Hyper Voice Nature Power and Synthetic Seed's Special Attack + Helping Hand. Super Hype uses the move's existing Metronome repeat counter.
-Hype changes after actions are not automatically simulated; select the current stage. Sleep is cleared at Hyped+; wake-up HP loss and Comatose suppression are not simulated (set current HP/status manually). Fever Pitch extrema await confirmed move data. Status moves, duration changes and entry-triggered Hype changes use manual controls. Variable-power item moves still respect existing engine failure checks. Shelter is integrated separately.
+Sources: https://rejuvenation.wiki.gg/wiki/Concert_Venue and https://rejuvenation.wiki.gg/wiki/Fever_Pitch (indexed wiki checked 2026-12-04).
+
+Hype is explicitly selected (No/Low/Hyped/Super), preserved by clone. Implements sound/named move boosts, extreme damage rolls, listed variable-power extrema, 80 BP Technician threshold, entry boosts, Normal Mimicry/Terrain Pulse, Hyper Voice Nature Power and Synthetic Seed's Special Attack + Helping Hand. Super Hype uses the move's existing Metronome repeat counter.
+
+Fever Pitch is a Fire-type special sound move targeting all adjacent Pokémon. Its selected volume (5–11) determines base power (40/50/65/70/85/100/130); No Hype forces 40 and Super Hype forces 130 before sound boosts. The calculator evaluates the selected outcome rather than averaging the random volume distribution. Using it clears the user's sleep.
+
+Hyped and Super Hype clear sleep and suppress Comatose. Enable the side's pending Concert wake-up control to deduct one quarter maximum HP before the attack; leave it off when current HP already reflects that event. The pending control is consumed in the returned field state, and a Pokémon fainting from this damage cannot attack or receive another hit.
+
+Hype changes after actions are not automatically simulated; select the current stage. Status moves, duration changes, field transitions and entry-triggered Hype changes use manual controls. Variable-power item moves still respect existing engine failure checks. Shelter uses separate shared controls where available.

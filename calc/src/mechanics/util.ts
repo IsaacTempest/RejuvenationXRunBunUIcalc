@@ -28,6 +28,7 @@ const EV_ITEMS = [
 ];
 
 export function isGrounded(pokemon: Pokemon, field: Field) {
+  if (field.hasTerrain('Deep Earth') && pokemon.hasAbility('Contrary', 'Gravity Control', 'Magnet Pull', 'Oblivious', 'Unaware') && !pokemon.hasItem('Iron Ball')) return false;
   return (field.isGravity || pokemon.hasItem('Iron Ball') ||
     (!pokemon.hasType('Flying') &&
       !pokemon.hasAbility('Levitate') &&
@@ -108,7 +109,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
         speedMods.push(8192);
     } else if (pokemon.hasAbility('Quick Feet') && (pokemon.status || field.hasTerrain('Electric'))) {
     speedMods.push(6144);
-  } else if (pokemon.hasAbility('Slow Start') && pokemon.abilityOn) {
+  } else if (pokemon.hasAbility('Slow Start') && pokemon.abilityOn && !field.hasTerrain('Deep Earth')) {
     speedMods.push(2048);
   } else if (
     getMostProficientStat(pokemon, gen) === 'spe' &&
@@ -119,6 +120,7 @@ export function getFinalSpeed(gen: Generation, pokemon: Pokemon, field: Field, s
   ) {
     speedMods.push(6144);
   }
+  if (field.hasTerrain('Deep Earth') && pokemon.hasItem('Float Stone')) speed = Math.floor(speed * 1.2);
   if (field.hasTerrain('Water', 'Murkwater') && isGrounded(pokemon, field) && !(pokemon.hasAbility('Surge Surfer', 'Swift Swim') || pokemon.hasType('Water')) || (field.hasTerrain('New World') && isGrounded(pokemon, field))) {
     speedMods.push(3072);
   }
@@ -241,9 +243,9 @@ export function checkDownload(source: Pokemon, target: Pokemon, wonderRoomActive
     // We swap the defense stats again here since Download ignores Wonder Room
     if (wonderRoomActive) [def, spd] = [spd, def];
     if (spd <= def) {
-      source.boosts.spa = Math.min(6, source.boosts.spa + (field?.hasTerrain('Factory') ? 2 : 1));
+      source.boosts.spa = Math.min(6, source.boosts.spa + (field?.hasTerrain('Factory', 'Back Alley', 'City') ? 2 : 1));
     } else {
-      source.boosts.atk = Math.min(6, source.boosts.atk + (field?.hasTerrain('Factory') ? 2 : 1));
+      source.boosts.atk = Math.min(6, source.boosts.atk + (field?.hasTerrain('Factory', 'Back Alley', 'City') ? 2 : 1));
     }
   }
 }
