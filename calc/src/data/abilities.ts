@@ -329,6 +329,8 @@ const SV = SS.concat([
   'Wind Rider',
   'Zero to Hero',
   'World of Nightmares',
+  'Dragonize',
+  'Gravity Control',
 ]);
 
 export const ABILITIES = [[], RBY, GSC, ADV, DPP, BW, XY, SM, SS, SV];

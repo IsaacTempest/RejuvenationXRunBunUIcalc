@@ -18,7 +18,7 @@ describe('Generations', () => {
 
       // These field abilities extend the upstream data; all standard entries must still match.
       const additions = gen >= 3 ? ['Fire Mane', 'Jungle Beat', 'Wildfire'] : [];
-      if (gen >= 9) additions.push('World of Nightmares');
+      if (gen >= 9) additions.push('World of Nightmares', 'Dragonize', 'Gravity Control');
       for (const name of additions) {
         const id = name.toLowerCase().replace(/[^a-z0-9]/g, '') as I.ID;
         expect(c.get(id)).toEqual({id, name, kind: 'Ability'});
